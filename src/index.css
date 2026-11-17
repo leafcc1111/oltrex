@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --color-ivory: #F5F2EA;
+    --color-forest: #29483D;
+    --color-forest-hover: #1F382F;
+    --color-forest-dark: #162822;
+    --color-sage: #DCE5DC;
+    --color-sage-light: #EEF3EE;
+    --color-charcoal: #262B27;
+    --color-charcoal-muted: #576059;
+    --color-charcoal-light: #838E85;
+    --color-stone: #E5DED2;
+    --color-stone-light: #F0ECE4;
+    --color-bronze: #AD8B5E;
+    --color-bronze-light: #F4EFEA;
+  }
+
+  body {
+    background-color: var(--color-ivory);
+    color: var(--color-charcoal);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
+  }
+
+  /* Respect reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Custom scrollbars for clean architectural menus */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #DCE5DC;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #AD8B5E;
+}

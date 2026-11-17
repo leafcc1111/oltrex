@@ -1,0 +1,27 @@
+import type { BudgetCategory } from '../types/project'
+
+export const DEFAULT_BUDGET_CATEGORIES: BudgetCategory[] = [
+  { id: 'cat-01', name: 'Land purchase (optional)' },
+  { id: 'cat-02', name: 'Site preparation and groundwork' },
+  { id: 'cat-03', name: 'Soil testing and surveys' },
+  { id: 'cat-04', name: 'Architectural and design fees' },
+  { id: 'cat-05', name: 'Engineering and professional fees' },
+  { id: 'cat-06', name: 'Permits and approvals' },
+  { id: 'cat-07', name: 'Excavation and foundation' },
+  { id: 'cat-08', name: 'Structural work and concrete' },
+  { id: 'cat-09', name: 'Walls and masonry' },
+  { id: 'cat-10', name: 'Roofing' },
+  { id: 'cat-11', name: 'Doors and windows' },
+  { id: 'cat-12', name: 'Plumbing' },
+  { id: 'cat-13', name: 'Electrical work' },
+  { id: 'cat-14', name: 'Waterproofing' },
+  { id: 'cat-15', name: 'Flooring and tiles' },
+  { id: 'cat-16', name: 'Painting and finishing' },
+  { id: 'cat-17', name: 'Interior work and cabinetry' },
+  { id: 'cat-18', name: 'Sanitary fixtures' },
+  { id: 'cat-19', name: 'Appliances' },
+  { id: 'cat-20', name: 'External works and landscaping' },
+  { id: 'cat-21', name: 'Utilities and connections' },
+  { id: 'cat-22', name: 'Contingency' },
+  { id: 'cat-23', name: 'Other expenses' },
+]
