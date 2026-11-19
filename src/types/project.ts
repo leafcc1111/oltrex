@@ -1,6 +1,6 @@
 export type ProjectStatus = 'In Planning' | 'Permitting' | 'Under Construction' | 'Completed'
 
-export type HouseType = 
+export type HouseType =
   | 'Detached single-family house'
   | 'Semi-detached house'
   | 'Townhouse / row house'
@@ -9,6 +9,7 @@ export type HouseType =
   | 'Multi-generational house'
   | 'Courtyard house'
   | 'Compact home'
+  | ''
 
 export type ArchitecturalStyle =
   | 'Modern minimalist'
@@ -17,6 +18,7 @@ export type ArchitecturalStyle =
   | 'Traditional'
   | 'Industrial'
   | 'Mediterranean'
+  | ''
 
 export interface ProjectAddress {
   countryCode: string
@@ -68,26 +70,28 @@ export interface SiteAttachment {
   name: string
   size: string
   type: string
+  mimeType?: string
   uploadedAt: string
+  hasLocalBlob?: boolean
 }
 
 export interface PlotDetails {
-  area: number
-  unit: 'sq. ft.' | 'sq. m.'
+  area?: number
+  unit?: 'sq. ft.' | 'sq. m.'
   length?: number
   width?: number
-  shape: 'Rectangular' | 'Square' | 'Irregular' | 'Corner Plot' | 'Other'
-  facing: 'North' | 'South' | 'East' | 'West' | 'North-East' | 'North-West' | 'South-East' | 'South-West'
-  roadFacingSide: string
-  roadAccessType: string
-  landType: 'Residential' | 'Agricultural' | 'Mixed-Use' | 'Commercial' | 'Other' | 'Unknown'
-  ownershipStatus: 'Owned' | 'Leased' | 'In Process of Purchase' | 'Not Acquired Yet'
-  terrain: 'Flat / Level' | 'Gently Sloped' | 'Steep Hillside' | 'Uneven / Contoured' | 'Unknown'
-  soilInfo: 'Known' | 'Unknown' | 'Assessment Report Available'
+  shape?: 'Rectangular' | 'Square' | 'Irregular' | 'Corner Plot' | 'Other' | ''
+  facing?: 'North' | 'South' | 'East' | 'West' | 'North-East' | 'North-West' | 'South-East' | 'South-West' | ''
+  roadFacingSide?: string
+  roadAccessType?: string
+  landType?: 'Residential' | 'Agricultural' | 'Mixed-Use' | 'Commercial' | 'Other' | 'Unknown' | ''
+  ownershipStatus?: 'Owned' | 'Leased' | 'In Process of Purchase' | 'Not Acquired Yet' | ''
+  terrain?: 'Flat / Level' | 'Gently Sloped' | 'Steep Hillside' | 'Uneven / Contoured' | 'Unknown' | ''
+  soilInfo?: 'Known' | 'Unknown' | 'Assessment Report Available' | ''
   soilNotes?: string
-  drainage: 'Well-drained' | 'Moderate' | 'Prone to Waterlogging' | 'Unknown'
-  waterAvailability: 'Municipal Connection Available' | 'Borewell on Site' | 'Water Tanker Required' | 'Connection Pending'
-  electricityAvailability: '3-Phase Grid Connected' | 'Single-Phase Grid Connected' | 'Nearby Transformer / Pole' | 'Off-Grid / Solar Required' | 'Pending Connection'
+  drainage?: 'Well-drained' | 'Moderate' | 'Prone to Waterlogging' | 'Unknown' | ''
+  waterAvailability?: 'Municipal Connection Available' | 'Borewell on Site' | 'Water Tanker Required' | 'Connection Pending' | ''
+  electricityAvailability?: '3-Phase Grid Connected' | 'Single-Phase Grid Connected' | 'Nearby Transformer / Pole' | 'Off-Grid / Solar Required' | 'Pending Connection' | ''
   attachments?: SiteAttachment[]
   // Legacy compatibility fields
   dimensions?: string
@@ -163,7 +167,7 @@ export interface Project {
   architecturalStyle: ArchitecturalStyle
   floorsConfig: FloorConfig[]
   plotDetails: PlotDetails
-  targetBudget: number
+  targetBudget?: number
   currency: CurrencyConfig
   budgetCategories: BudgetCategory[]
   budgetLineItems: BudgetLineItem[]

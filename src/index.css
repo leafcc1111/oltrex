@@ -2,28 +2,25 @@
 
 @layer base {
   :root {
-    --color-ivory: #F5F2EA;
-    --color-forest: #29483D;
-    --color-forest-hover: #1F382F;
-    --color-forest-dark: #162822;
-    --color-sage: #DCE5DC;
-    --color-sage-light: #EEF3EE;
-    --color-charcoal: #262B27;
-    --color-charcoal-muted: #576059;
-    --color-charcoal-light: #838E85;
-    --color-stone: #E5DED2;
-    --color-stone-light: #F0ECE4;
-    --color-bronze: #AD8B5E;
-    --color-bronze-light: #F4EFEA;
+    --color-ivory: #F6F3EE;
+    --color-surface: #FFFFFF;
+    --color-charcoal: #24211F;
+    --color-charcoal-muted: #716A64;
+    --color-stone: #E5DDD5;
+    --color-accent: #C65D36;
+    --color-accent-hover: #A94A2B;
+    --color-accent-soft: #F6E7DF;
   }
 
   body {
-    background-color: var(--color-ivory);
-    color: var(--color-charcoal);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: #F6F3EE;
+    color: #24211F;
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
   }
 
   /* Respect reduced motion */
@@ -37,7 +34,7 @@
   }
 }
 
-/* Custom scrollbars for clean architectural menus */
+/* Custom scrollbars for clean menus */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -48,10 +45,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #DCE5DC;
+  background: #E5DDD5;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #AD8B5E;
+  background: #C65D36;
 }

@@ -49,13 +49,26 @@ export const SearchableSelect: FC<SearchableSelectProps> = ({
       (opt.sub && opt.sub.toLowerCase().includes(search.toLowerCase()))
   )
 
+  const openDropdown = () => {
+    setSearch('')
+    setHighlightedIndex(0)
+    setIsOpen(true)
+  }
+
+  const toggleDropdown = () => {
+    if (isOpen) {
+      setIsOpen(false)
+    } else {
+      openDropdown()
+    }
+  }
+
   useEffect(() => {
     if (isOpen) {
-      setSearch('')
-      setHighlightedIndex(0)
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         searchInputRef.current?.focus()
       }, 50)
+      return () => clearTimeout(timer)
     }
   }, [isOpen])
 
@@ -103,15 +116,15 @@ export const SearchableSelect: FC<SearchableSelectProps> = ({
   const handleTriggerKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
       e.preventDefault()
-      if (!disabled) setIsOpen(true)
+      if (!disabled) openDropdown()
     }
   }
 
   return (
     <div className="space-y-1.5 relative" ref={containerRef}>
       {label && (
-        <label htmlFor={id} className="block text-xs font-medium text-[#262B27]">
-          {label} {required && <span className="text-red-600">*</span>}
+        <label htmlFor={id} className="block text-[14px] font-semibold text-[#24211F]">
+          {label} {required && <span className="text-[#C65D36]">*</span>}
         </label>
       )}
 
@@ -120,30 +133,30 @@ export const SearchableSelect: FC<SearchableSelectProps> = ({
         type="button"
         id={id}
         disabled={disabled}
-        onClick={() => !disabled && setIsOpen(!isOpen)}
+        onClick={() => !disabled && toggleDropdown()}
         onKeyDown={handleTriggerKeyDown}
-        className={`w-full px-3.5 py-2.5 text-left text-xs bg-white rounded-lg border transition-all flex items-center justify-between gap-2 shadow-xs focus:outline-none focus:ring-1 focus:ring-[#29483D] focus:border-[#29483D] ${
+        className={`w-full px-4 py-2.5 text-left text-[14px] bg-white rounded-lg border transition-all duration-200 flex items-center justify-between gap-2 shadow-xs focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36] ${
           error
             ? 'border-red-400 bg-red-50/20'
             : disabled
-            ? 'border-[#E5DED2] bg-[#F5F2EA]/60 text-neutral-400 cursor-not-allowed'
-            : 'border-[#E5DED2] hover:border-[#AD8B5E]'
+            ? 'border-[#E5DDD5] bg-[#F6F3EE]/60 text-neutral-400 cursor-not-allowed'
+            : 'border-[#E5DDD5] hover:border-[#C65D36]'
         }`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
-        <span className={`truncate ${selectedOption ? 'text-[#262B27] font-medium' : 'text-neutral-400'}`}>
+        <span className={`truncate ${selectedOption ? 'text-[#24211F] font-medium' : 'text-[#716A64]/70'}`}>
           {selectedOption ? selectedOption.label : placeholder}
         </span>
-        <ChevronDown className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+        <ChevronDown className="w-4 h-4 text-[#716A64] shrink-0" />
       </button>
 
-      {error && <p className="text-[11px] text-red-600 mt-1">{error}</p>}
+      {error && <p className="text-[13px] text-red-600 mt-1">{error}</p>}
 
       {isOpen && (
-        <div className="absolute z-50 left-0 right-0 mt-1 bg-white border border-[#E5DED2] rounded-xl shadow-lg overflow-hidden animate-in fade-in duration-100">
-          <div className="p-2 border-b border-[#E5DED2] bg-[#FAF8F5] flex items-center gap-2">
-            <Search className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+        <div className="absolute z-50 left-0 right-0 mt-1.5 bg-white border border-[#E5DDD5] rounded-xl shadow-xl overflow-hidden animate-in fade-in duration-150">
+          <div className="p-2.5 border-b border-[#E5DDD5] bg-[#F6F3EE]/60 flex items-center gap-2.5">
+            <Search className="w-4 h-4 text-[#716A64] shrink-0" />
             <input
               ref={searchInputRef}
               type="text"
@@ -154,22 +167,22 @@ export const SearchableSelect: FC<SearchableSelectProps> = ({
               }}
               onKeyDown={handleSearchKeyDown}
               placeholder="Type to search..."
-              className="w-full text-xs bg-transparent border-none outline-none text-[#262B27] placeholder-neutral-400"
+              className="w-full text-[14px] bg-transparent border-none outline-none text-[#24211F] placeholder-[#716A64]/70 font-medium"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className="p-0.5 text-neutral-400 hover:text-neutral-700"
+                className="p-1 text-[#716A64] hover:text-[#24211F]"
               >
-                <X className="w-3 h-3" />
+                <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          <div className="max-h-56 overflow-y-auto p-1 divide-y divide-[#E5DED2]/30" role="listbox">
+          <div className="max-h-60 overflow-y-auto p-1.5 divide-y divide-[#E5DDD5]/40" role="listbox">
             {filteredOptions.length === 0 ? (
-              <div className="py-4 text-center text-xs text-neutral-400">No matching options</div>
+              <div className="py-5 text-center text-[13px] text-[#716A64]">No matching options found</div>
             ) : (
               filteredOptions.map((opt, idx) => {
                 const isSelected = opt.value === value
@@ -182,19 +195,19 @@ export const SearchableSelect: FC<SearchableSelectProps> = ({
                     aria-selected={isSelected}
                     onClick={() => handleSelect(opt.value)}
                     onMouseEnter={() => setHighlightedIndex(idx)}
-                    className={`px-3 py-2 text-xs rounded-md cursor-pointer flex items-center justify-between gap-2 transition-colors ${
+                    className={`px-3.5 py-2.5 text-[14px] rounded-lg cursor-pointer flex items-center justify-between gap-3 transition-colors duration-150 ${
                       isHighlighted
-                        ? 'bg-[#DCE5DC] text-[#29483D] font-medium'
+                        ? 'bg-[#F6E7DF] text-[#24211F] font-medium'
                         : isSelected
-                        ? 'bg-[#F5F2EA] text-[#29483D] font-medium'
-                        : 'text-[#262B27] hover:bg-[#F5F2EA]'
+                        ? 'bg-[#F6E7DF] text-[#C65D36] font-semibold'
+                        : 'text-[#24211F] hover:bg-[#F6F3EE]'
                     }`}
                   >
                     <div className="truncate">
                       <div className="font-medium truncate">{opt.label}</div>
-                      {opt.sub && <div className="text-[10px] text-neutral-500 truncate">{opt.sub}</div>}
+                      {opt.sub && <div className="text-[12px] text-[#716A64] truncate">{opt.sub}</div>}
                     </div>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-[#29483D] shrink-0" />}
+                    {isSelected && <Check className="w-4 h-4 text-[#C65D36] shrink-0" />}
                   </div>
                 )
               })
