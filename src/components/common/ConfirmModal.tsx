@@ -11,6 +11,7 @@ interface ConfirmModalProps {
   cancelText?: string
   cancelLabel?: string
   variant?: 'danger' | 'warning' | 'primary'
+  isDestructive?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
@@ -23,10 +24,12 @@ export const ConfirmModal: FC<ConfirmModalProps> = ({
   confirmLabel,
   cancelText,
   cancelLabel,
-  variant = 'warning',
+  variant,
+  isDestructive,
   onConfirm,
   onCancel,
 }) => {
+  const resolvedVariant = variant || (isDestructive ? 'danger' : 'warning')
   const resolvedConfirmText = confirmLabel || confirmText || 'Confirm'
   const resolvedCancelText = cancelLabel || cancelText || 'Cancel'
 
@@ -35,7 +38,7 @@ export const ConfirmModal: FC<ConfirmModalProps> = ({
   if (!isOpen) return null
 
   const getConfirmButtonClasses = () => {
-    switch (variant) {
+    switch (resolvedVariant) {
       case 'danger':
         return 'bg-red-600 hover:bg-red-700 text-white'
       case 'warning':

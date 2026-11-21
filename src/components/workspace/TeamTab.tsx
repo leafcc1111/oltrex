@@ -1,12 +1,27 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import type { FC, FormEvent } from 'react'
-import { Plus, Mail, Phone, Building, Trash2, Edit3 } from 'lucide-react'
-import type { Project, TeamMember } from '../../types/project'
+import {
+  Mail,
+  Phone,
+  Building,
+  Trash2,
+  Edit3,
+  HardHat,
+  Users,
+  X,
+  CreditCard,
+  Briefcase,
+  CheckCircle2,
+} from 'lucide-react'
+import type { Project, TeamMember, LabourPayment } from '../../types/project'
 import { ConfirmModal } from '../common/ConfirmModal'
-import { InfoButton } from '../common/InfoButton'
-import { PLANNING_GUIDANCE } from '../../data/planningGuidance'
 import { useModalScrollLock } from '../../utils/modalScrollLock'
-import { handleEnterKeyNavigation } from '../../utils/keyboardNav'
+import {
+  getStoredLabourPayments,
+  addLabourPayment,
+  addTransaction,
+} from '../../services/financeStorage'
+import { formatCurrencyAmount } from '../../data/addressHelper'
 
 interface TeamTabProps {
   project: Project
@@ -15,7 +30,7 @@ interface TeamTabProps {
   onDeleteTeamMember: (memberId: string) => void
 }
 
-const ROLES = [
+const PROFESSIONAL_ROLES = [
   'Principal Architect',
   'Associate Architect',
   'Structural Engineer',
@@ -30,39 +45,75 @@ const ROLES = [
   'Client Representative',
 ]
 
+const LABOUR_TRADES = [
+  'Masonry & Brickwork',
+  'Shuttering Carpentry',
+  'Steel Fixing & Bar Bending',
+  'Concreting & Pouring',
+  'Plastering & Curing',
+  'Plumbing & Drainage',
+  'Concealed Electrification',
+  'Flooring & Tiling',
+  'Waterproofing & Membrane',
+  'Painting & Finishes',
+  'General Site Helper',
+]
+
 export const TeamTab: FC<TeamTabProps> = ({
   project,
   onAddTeamMember,
   onUpdateTeamMember,
   onDeleteTeamMember,
 }) => {
+  const [activeCategory, setActiveCategory] = useState<'all' | 'professionals' | 'labour'>('all')
   const [showMemberModal, setShowMemberModal] = useState(false)
   const [editingMember, setEditingMember] = useState<TeamMember | null>(null)
+  const [showPaymentModal, setShowPaymentModal] = useState<TeamMember | null>(null)
 
+  // Member Form State
   const [name, setName] = useState('')
   const [role, setRole] = useState('')
+  const [category, setCategory] = useState<'professional' | 'contractor' | 'labour'>('professional')
   const [company, setCompany] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
-  const [status, setStatus] = useState<TeamMember['status'] | ''>('')
-  const [errors, setErrors] = useState<{ role?: string; status?: string }>({})
+  const [status, setStatus] = useState<TeamMember['status']>('Active')
+  const [dailyWageRate, setDailyWageRate] = useState<number>(0)
+  const [trade, setTrade] = useState('')
+  const [notes, setNotes] = useState('')
+  const [errors, setErrors] = useState<{ role?: string }>({})
 
-  // Discard & Delete confirmations
-  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
+  // Labour Payment Modal State
+  const [paymentAmount, setPaymentAmount] = useState<number>(0)
+  const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().split('T')[0])
+  const [daysWorked, setDaysWorked] = useState<number>(0)
+  const [paymentMethod, setPaymentMethod] = useState('UPI / Direct Transfer')
+  const [paymentNotes, setPaymentNotes] = useState('')
+
+  // Delete confirmation
   const [memberToDelete, setMemberToDelete] = useState<string | null>(null)
+  const [paymentCount, setPaymentCount] = useState(0)
 
-  // Scroll lock
-  useModalScrollLock(showMemberModal)
+  useModalScrollLock(showMemberModal || showPaymentModal !== null)
 
-  const openAddModal = () => {
+  // Load Labour Payments for this project
+  const projectPayments = useMemo(() => {
+    void paymentCount
+    return getStoredLabourPayments().filter((p) => p.projectId === project.id)
+  }, [project.id, paymentCount])
+
+  const openAddModal = (defaultCat: 'professional' | 'contractor' | 'labour' = 'professional') => {
     setEditingMember(null)
     setName('')
-    setRole('')
+    setRole(defaultCat === 'labour' ? 'Labour / Field Specialist' : '')
+    setCategory(defaultCat)
     setCompany('')
     setEmail('')
     setPhone('')
-    setStatus('')
-    setErrors({})
+    setStatus('Active')
+    setDailyWageRate(defaultCat === 'labour' ? 950 : 0)
+    setTrade(defaultCat === 'labour' ? 'Masonry & Brickwork' : '')
+    setNotes('')
     setShowMemberModal(true)
   }
 
@@ -70,53 +121,33 @@ export const TeamTab: FC<TeamTabProps> = ({
     setEditingMember(member)
     setName(member.name)
     setRole(member.role)
+    setCategory(member.category || 'professional')
     setCompany(member.company === '—' ? '' : member.company)
     setEmail(member.email || '')
     setPhone(member.phone || '')
-    setStatus(member.status)
-    setErrors({})
+    setStatus(member.status || 'Active')
+    setDailyWageRate(member.dailyWageRate || 0)
+    setTrade(member.trade || '')
+    setNotes(member.notes || '')
     setShowMemberModal(true)
   }
 
-  const isFormDirty = () => {
-    if (!editingMember) {
-      return Boolean(name.trim() || company.trim() || email.trim() || phone.trim() || role || status)
-    }
-    return (
-      name.trim() !== editingMember.name ||
-      role !== editingMember.role ||
-      company.trim() !== (editingMember.company === '—' ? '' : editingMember.company) ||
-      email.trim() !== (editingMember.email || '') ||
-      phone.trim() !== (editingMember.phone || '') ||
-      status !== editingMember.status
-    )
-  }
-
-  const handleCloseModal = () => {
-    if (isFormDirty()) {
-      setShowDiscardConfirm(true)
-    } else {
-      setShowMemberModal(false)
-      setEditingMember(null)
-    }
-  }
-
-  const handleConfirmDiscard = () => {
-    setShowDiscardConfirm(false)
-    setShowMemberModal(false)
-    setEditingMember(null)
+  const openPaymentModal = (member: TeamMember) => {
+    setShowPaymentModal(member)
+    const initialDays = 12
+    setDaysWorked(initialDays)
+    setPaymentAmount((member.dailyWageRate || 900) * initialDays)
+    setPaymentDate(new Date().toISOString().split('T')[0])
+    setPaymentMethod('UPI / Direct Transfer')
+    setPaymentNotes(`Wage payment for ${member.name} (${member.trade || member.role})`)
   }
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     if (!name.trim()) return
 
-    const errs: { role?: string; status?: string } = {}
-    if (!role) errs.role = 'Please select a professional role / specialization.'
-    if (!status) errs.status = 'Please select an engagement status.'
-
-    if (Object.keys(errs).length > 0) {
-      setErrors(errs)
+    if (!role) {
+      setErrors({ role: 'Please select or enter a role.' })
       return
     }
 
@@ -126,10 +157,14 @@ export const TeamTab: FC<TeamTabProps> = ({
           ...editingMember,
           name: name.trim(),
           role,
+          category,
           company: company.trim() || '—',
           email: email.trim(),
           phone: phone.trim(),
-          status: status as TeamMember['status'],
+          status,
+          dailyWageRate: category === 'labour' ? Number(dailyWageRate) : undefined,
+          trade: category === 'labour' ? trade : undefined,
+          notes: notes.trim() || undefined,
         })
       }
     } else {
@@ -137,16 +172,57 @@ export const TeamTab: FC<TeamTabProps> = ({
         id: `t-${Date.now()}`,
         name: name.trim(),
         role,
+        category,
         company: company.trim() || '—',
         email: email.trim(),
         phone: phone.trim(),
-        status: status as TeamMember['status'],
+        status,
+        dailyWageRate: category === 'labour' ? Number(dailyWageRate) : undefined,
+        trade: category === 'labour' ? trade : undefined,
+        notes: notes.trim() || undefined,
       }
       onAddTeamMember(newMember)
     }
 
     setShowMemberModal(false)
     setEditingMember(null)
+  }
+
+  const handleRecordPayment = (e: FormEvent) => {
+    e.preventDefault()
+    if (!showPaymentModal || paymentAmount <= 0) return
+
+    const newPayment: LabourPayment = addLabourPayment({
+      projectId: project.id,
+      teamMemberId: showPaymentModal.id,
+      teamMemberName: showPaymentModal.name,
+      amount: paymentAmount,
+      paymentDate,
+      daysWorked,
+      paymentStatus: 'Paid',
+      paymentMethod,
+      referenceNotes: paymentNotes,
+    })
+
+    // Also mirror into financial transactions ledger for accounting integrity
+    addTransaction({
+      projectId: project.id,
+      projectName: project.name,
+      transactionType: 'expense',
+      category: 'Labour',
+      amount: paymentAmount,
+      currency: project.currency.code || 'INR',
+      paymentDate,
+      paymentStatus: 'Paid',
+      description: `Disbursement to ${showPaymentModal.name}: ${daysWorked} days (${paymentNotes})`,
+      recipientType: 'labour',
+      recipientName: showPaymentModal.name,
+      linkedMemberId: showPaymentModal.id,
+      invoiceRef: `LAB-REF-${newPayment.id.slice(-5)}`,
+    })
+
+    setPaymentCount((c) => c + 1)
+    setShowPaymentModal(null)
   }
 
   const handleConfirmDelete = () => {
@@ -156,259 +232,474 @@ export const TeamTab: FC<TeamTabProps> = ({
     }
   }
 
+  const members = project.team || []
+  const filteredMembers = members.filter((m) => {
+    if (activeCategory === 'professionals') return m.category !== 'labour'
+    if (activeCategory === 'labour') return m.category === 'labour'
+    return true
+  })
+
   return (
-    <div className="space-y-7">
-      {/* Top Header Card */}
-      <div className="bg-white rounded-2xl border border-[#E5DDD5] p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-        <div>
-          <span className="text-xs uppercase tracking-wider font-bold text-[#C65D36] block">
-            Professional Registry
-          </span>
-          <h3 className="text-lg sm:text-xl font-extrabold text-[#24211F]">
-            Project Stakeholders, Architects & Engineering Team
-          </h3>
-          <p className="text-xs sm:text-[13px] text-[#716A64] mt-1">
-            Key consultants, structural specialists, contractors, and client representatives assigned to this site.
+    <div className="space-y-6">
+      {/* Under Development Status Notice */}
+      <div className="bg-neutral-50 rounded-2xl border border-neutral-200 p-4 sm:p-5 flex items-start gap-3.5">
+        <div className="w-2 h-2 rounded-full bg-neutral-400 mt-1.5 shrink-0" />
+        <div className="flex-1">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-xs font-bold text-neutral-900">Module Under Development</span>
+            <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-neutral-200 text-neutral-700">Preview</span>
+          </div>
+          <p className="text-xs text-neutral-500 leading-relaxed max-w-3xl">
+            Automated workforce payroll and wage disbursements are under active development. Team member assignments and project roles remain operational.
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={openAddModal}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-[13px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs cursor-pointer shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Team Member</span>
-        </button>
       </div>
 
-      {/* Team Members Grid */}
-      {(project.team || []).length === 0 ? (
-        <div className="p-10 text-center border border-dashed border-[#E5DDD5] rounded-2xl text-sm text-[#716A64] bg-white">
-          No team members added yet. Click &quot;Add Team Member&quot; to assign architects, engineers, or contractors.
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {(project.team || []).map((member) => (
-            <div
-              key={member.id}
-              className="bg-white rounded-2xl border border-[#E5DDD5] p-6 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#C65D36] transition-colors group"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2 mb-2.5">
-                  <span className="text-xs uppercase tracking-wider font-bold px-3 py-1 rounded-full bg-[#F6E7DF] text-[#C65D36] border border-[#F6E7DF]">
-                    {member.role}
-                  </span>
-                  <span
-                    className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
-                      member.status === 'Active'
-                        ? 'bg-[#F6F3EE] text-[#24211F] border-[#E5DDD5]'
-                        : 'bg-neutral-50 text-neutral-600 border-neutral-200'
-                    }`}
-                  >
-                    {member.status}
-                  </span>
-                </div>
-
-                <h4 className="text-lg font-bold text-[#24211F]">{member.name}</h4>
-                <p className="text-xs sm:text-[13px] text-[#716A64] mt-1 flex items-center gap-1.5">
-                  <Building className="w-4 h-4 text-[#C65D36] shrink-0" />
-                  <span className="font-medium">{member.company || '—'}</span>
-                </p>
-              </div>
-
-              {(member.email || member.phone) && (
-                <div className="pt-3.5 border-t border-[#E5DDD5] space-y-2 text-xs sm:text-[13px]">
-                  {member.email && (
-                    <a
-                      href={`mailto:${member.email}`}
-                      className="flex items-center gap-2 text-[#716A64] hover:text-[#24211F] transition-colors"
-                    >
-                      <Mail className="w-4 h-4 text-[#716A64]" />
-                      <span className="truncate">{member.email}</span>
-                    </a>
-                  )}
-
-                  {member.phone && (
-                    <a
-                      href={`tel:${member.phone}`}
-                      className="flex items-center gap-2 text-[#716A64] hover:text-[#24211F] transition-colors"
-                    >
-                      <Phone className="w-4 h-4 text-[#716A64]" />
-                      <span className="font-mono">{member.phone}</span>
-                    </a>
-                  )}
-                </div>
-              )}
-
-              <div className="pt-2 flex items-center justify-end gap-1.5 border-t border-[#E5DDD5]">
-                <button
-                  type="button"
-                  onClick={() => openEditModal(member)}
-                  className="p-1.5 text-neutral-400 hover:text-[#C65D36] rounded-lg hover:bg-[#F6E7DF] transition-colors text-xs flex items-center gap-1 cursor-pointer"
-                  title="Edit stakeholder"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span className="text-xs font-medium">Edit</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMemberToDelete(member.id)}
-                  className="p-1.5 text-neutral-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors text-xs flex items-center gap-1 cursor-pointer"
-                  title="Remove member"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span className="text-xs font-medium">Remove</span>
-                </button>
-              </div>
+      {/* Top Header Card */}
+      <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-neutral-200">
+          <div>
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="text-[11px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-neutral-100 text-neutral-800 border border-neutral-200">
+                Team & Labour
+              </span>
+              <span className="text-xs text-neutral-500 font-mono">
+                {members.length} Stakeholders Assigned
+              </span>
             </div>
-          ))}
+            <h3 className="text-xl font-bold tracking-tight text-neutral-900">
+              Project Team & Workforce
+            </h3>
+            <p className="text-xs text-neutral-500 mt-1 max-w-xl leading-relaxed">
+              Manage architectural consultants, structural engineers, and trade specialists with daily wage logs.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => openAddModal('professional')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-neutral-800 bg-white hover:bg-neutral-50 border border-neutral-200 rounded-xl transition-colors cursor-pointer"
+            >
+              <Briefcase className="w-3.5 h-3.5 text-neutral-500" />
+              <span>Add Consultant</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openAddModal('labour')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-neutral-900 hover:bg-black rounded-xl transition-colors cursor-pointer"
+            >
+              <HardHat className="w-3.5 h-3.5" />
+              <span>Add Workforce</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Category Filters */}
+        <div className="pt-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex p-1 bg-neutral-50 border border-neutral-200 rounded-xl text-xs font-medium">
+            <button
+              type="button"
+              onClick={() => setActiveCategory('all')}
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                activeCategory === 'all'
+                  ? 'bg-neutral-900 text-white font-semibold shadow-xs'
+                  : 'text-neutral-600 hover:text-neutral-900'
+              }`}
+            >
+              All ({members.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveCategory('professionals')}
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                activeCategory === 'professionals'
+                  ? 'bg-neutral-900 text-white font-semibold shadow-xs'
+                  : 'text-neutral-600 hover:text-neutral-900'
+              }`}
+            >
+              Consultants ({members.filter((m) => m.category !== 'labour').length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveCategory('labour')}
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                activeCategory === 'labour'
+                  ? 'bg-neutral-900 text-white font-semibold shadow-xs'
+                  : 'text-neutral-600 hover:text-neutral-900'
+              }`}
+            >
+              Workforce ({members.filter((m) => m.category === 'labour').length})
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Awarded General Contractor Banner (if assigned) */}
+      {project.awardedContractorName && (
+        <div className="p-4 sm:p-5 bg-neutral-50 rounded-2xl border border-neutral-200 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-neutral-900 text-white flex items-center justify-center shrink-0">
+              <HardHat className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 block">
+                Primary Awarded Contractor
+              </span>
+              <h4 className="text-sm font-bold text-neutral-900">
+                {project.awardedContractorName}
+              </h4>
+              <p className="text-xs text-neutral-500">
+                Awarded via accepted tender proposal. Leads site execution and trade coordination.
+              </p>
+            </div>
+          </div>
+          <span className="px-2.5 py-1 rounded-full bg-neutral-900 text-white text-[11px] font-medium flex items-center gap-1 shrink-0">
+            <CheckCircle2 className="w-3 h-3 text-neutral-300" />
+            Contract Active
+          </span>
         </div>
       )}
 
-      {/* Add / Edit Member Modal */}
+      {/* Members Grid */}
+      {filteredMembers.length === 0 ? (
+        <div className="p-12 text-center bg-white rounded-2xl border border-dashed border-neutral-200">
+          <div className="w-10 h-10 rounded-xl bg-neutral-100 text-neutral-700 flex items-center justify-center mx-auto mb-3 border border-neutral-200">
+            <Users className="w-5 h-5" />
+          </div>
+          <h4 className="text-sm font-semibold text-neutral-900 mb-1">No Stakeholders Found</h4>
+          <p className="text-xs text-neutral-500 max-w-sm mx-auto mb-4 leading-relaxed">
+            Add architects, structural engineers, or trade specialists to establish your project directory.
+          </p>
+          <button
+            type="button"
+            onClick={() => openAddModal(activeCategory === 'labour' ? 'labour' : 'professional')}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-neutral-900 text-white rounded-lg text-xs font-semibold cursor-pointer"
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span>Add Member</span>
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredMembers.map((member) => {
+            const isLabour = member.category === 'labour'
+            const memberPayments = projectPayments.filter((p) => p.teamMemberId === member.id)
+            const totalDisbursed = memberPayments.reduce((acc, p) => acc + p.amount, 0)
+
+            return (
+              <div
+                key={member.id}
+                className="bg-white rounded-xl border border-neutral-200 p-5 hover:border-neutral-300 transition-colors flex flex-col justify-between space-y-4"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <span className="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-neutral-100 border border-neutral-200 text-neutral-700">
+                      {isLabour ? member.trade || 'Workforce' : member.role}
+                    </span>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-neutral-50 text-neutral-600 border border-neutral-200">
+                      {member.status || 'Active'}
+                    </span>
+                  </div>
+
+                  <h4 className="text-sm font-bold text-neutral-900">{member.name}</h4>
+
+                  {!isLabour && (
+                    <p className="text-xs text-neutral-500 mt-1 flex items-center gap-1.5">
+                      <Building className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                      <span className="truncate">{member.company || '—'}</span>
+                    </p>
+                  )}
+
+                  {isLabour && member.dailyWageRate ? (
+                    <div className="mt-3 p-2.5 bg-neutral-50 rounded-lg border border-neutral-200 space-y-1 text-xs">
+                      <div className="flex items-center justify-between text-neutral-500 font-mono">
+                        <span>Daily Rate:</span>
+                        <span className="font-semibold text-neutral-900">
+                          {formatCurrencyAmount(member.dailyWageRate, project.currency.code || 'INR')}/day
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-neutral-500 font-mono">
+                        <span>Total Paid:</span>
+                        <span className="font-semibold text-neutral-900">
+                          {formatCurrencyAmount(totalDisbursed, project.currency.code || 'INR')}
+                        </span>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+
+                {/* Contact Information */}
+                {(member.email || member.phone) && (
+                  <div className="pt-3 border-t border-neutral-100 space-y-1 text-xs">
+                    {member.email && (
+                      <a
+                        href={`mailto:${member.email}`}
+                        className="flex items-center gap-1.5 text-neutral-500 hover:text-neutral-900 truncate"
+                      >
+                        <Mail className="w-3 h-3 text-neutral-400" />
+                        <span className="truncate font-mono">{member.email}</span>
+                      </a>
+                    )}
+                    {member.phone && (
+                      <a
+                        href={`tel:${member.phone}`}
+                        className="flex items-center gap-1.5 text-neutral-500 hover:text-neutral-900"
+                      >
+                        <Phone className="w-3 h-3 text-neutral-400" />
+                        <span className="font-mono">{member.phone}</span>
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {/* Card Actions */}
+                <div className="pt-3 border-t border-neutral-100 flex items-center justify-between gap-2">
+                  {isLabour ? (
+                    <button
+                      type="button"
+                      onClick={() => openPaymentModal(member)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-neutral-50 hover:bg-neutral-100 text-neutral-800 border border-neutral-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      <CreditCard className="w-3 h-3 text-neutral-600" />
+                      <span>Log Wage</span>
+                    </button>
+                  ) : <div />}
+
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(member)}
+                      className="p-1.5 text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 rounded-lg transition-colors cursor-pointer"
+                      title="Edit details"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMemberToDelete(member.id)}
+                      className="p-1.5 text-neutral-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                      title="Delete record"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {/* Member Setup / Edit Modal */}
       {showMemberModal && (
         <div
-          className="fixed inset-0 z-50 bg-[#24211F]/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overscroll-contain"
-          onClick={handleCloseModal}
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150"
+          onClick={() => setShowMemberModal(false)}
         >
           <div
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-[#E5DDD5] max-w-md w-full shadow-2xl flex flex-col max-h-[85vh] overflow-hidden overscroll-contain animate-in zoom-in-95 duration-150"
-            onKeyDown={(e) => handleEnterKeyNavigation(e)}
+            className="bg-white rounded-2xl border border-neutral-200 max-w-lg w-full shadow-2xl overflow-hidden my-8"
           >
-            <div className="p-5 border-b border-[#E5DDD5] bg-[#F6F3EE] shrink-0">
-              <h4 className="text-lg font-bold text-[#24211F]">
-                {editingMember ? 'Edit Stakeholder / Consultant' : 'Add Stakeholder / Consultant'}
-              </h4>
-              <p className="text-xs text-[#716A64] mt-0.5">
-                {editingMember ? 'Update consultant contact details and project role.' : 'Register a team member, specialist consultant, or client representative.'}
-              </p>
+            <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-neutral-200">
+              <h3 className="text-base font-bold text-neutral-900">
+                {editingMember ? 'Edit Stakeholder' : 'Add Team Member'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowMemberModal(false)}
+                className="p-1 text-neutral-400 hover:text-neutral-900 rounded-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 text-xs overscroll-contain">
+            <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-[#24211F]">
-                    Full Name <span className="text-red-500">*</span>
-                  </label>
-                  <InfoButton guidance={PLANNING_GUIDANCE.teamName} />
+                <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
+                  Category
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCategory('professional')
+                      setRole('Principal Architect')
+                    }}
+                    className={`py-2 px-3 text-xs font-medium rounded-xl border text-center cursor-pointer transition-colors ${
+                      category === 'professional'
+                        ? 'bg-neutral-900 text-white border-neutral-900'
+                        : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50'
+                    }`}
+                  >
+                    Consultant
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCategory('contractor')
+                      setRole('General Civil Contractor')
+                    }}
+                    className={`py-2 px-3 text-xs font-medium rounded-xl border text-center cursor-pointer transition-colors ${
+                      category === 'contractor'
+                        ? 'bg-neutral-900 text-white border-neutral-900'
+                        : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50'
+                    }`}
+                  >
+                    Contractor
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCategory('labour')
+                      setRole('Labour / Field Specialist')
+                      setDailyWageRate(950)
+                      setTrade('Masonry & Brickwork')
+                    }}
+                    className={`py-2 px-3 text-xs font-medium rounded-xl border text-center cursor-pointer transition-colors ${
+                      category === 'labour'
+                        ? 'bg-neutral-900 text-white border-neutral-900'
+                        : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50'
+                    }`}
+                  >
+                    Workforce
+                  </button>
                 </div>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Ar. Sunita Sen"
-                  className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36]"
-                />
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-[#24211F]">
-                    Role / Specialization <span className="text-red-500">*</span>
-                  </label>
-                  <InfoButton guidance={PLANNING_GUIDANCE.teamRole} />
-                </div>
-                <select
-                  value={role}
-                  onChange={(e) => {
-                    setRole(e.target.value)
-                    if (errors.role) setErrors((prev) => ({ ...prev, role: undefined }))
-                  }}
-                  className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-sm text-[#24211F]"
-                >
-                  <option value="">Select a role</option>
-                  {ROLES.map((r) => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
-                {errors.role && <p className="text-xs text-red-600 mt-1">{errors.role}</p>}
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#24211F] mb-1">
-                  Firm / Organization <span className="text-[#716A64] font-normal">(optional)</span>
+                <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
+                  Full Name / Contact Person *
                 </label>
                 <input
                   type="text"
-                  value={company}
-                  onChange={(e) => setCompany(e.target.value)}
-                  placeholder="e.g. Atelier Sen Architects"
-                  className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36]"
+                  required
+                  placeholder="e.g. Ramesh Pawar or Ar. Vikram Joshi"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
                 />
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="block text-xs font-semibold text-[#24211F]">
-                    Contact Details <span className="text-[#716A64] font-normal">(optional)</span>
-                  </span>
-                  <InfoButton guidance={PLANNING_GUIDANCE.teamContact} />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
+              {category !== 'labour' ? (
+                <>
                   <div>
-                    <label className="block text-[11px] text-[#716A64] mb-1">Email</label>
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="architect@firm.com"
-                      className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36]"
-                    />
+                    <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
+                      Professional Role *
+                    </label>
+                    <select
+                      value={role}
+                      onChange={(e) => {
+                        setRole(e.target.value)
+                        if (errors.role) setErrors({})
+                      }}
+                      className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+                    >
+                      <option value="">Select a role...</option>
+                      {PROFESSIONAL_ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.role && (
+                      <p className="text-red-600 text-xs mt-1">{errors.role}</p>
+                    )}
                   </div>
 
                   <div>
-                    <label className="block text-[11px] text-[#716A64] mb-1">Phone</label>
+                    <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
+                      Company / Studio Name
+                    </label>
                     <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+91 98000 00000"
-                      className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-sm focus:outline-none font-mono focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36]"
+                      type="text"
+                      placeholder="e.g. Studio Praxis Architects"
+                      value={company}
+                      onChange={(e) => setCompany(e.target.value)}
+                      className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
                     />
                   </div>
-                </div>
-              </div>
+                </>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
+                        Construction Trade *
+                      </label>
+                      <select
+                        value={trade}
+                        onChange={(e) => setTrade(e.target.value)}
+                        className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+                      >
+                        {LABOUR_TRADES.map((t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-[#24211F]">
-                    Status <span className="text-red-500">*</span>
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
+                        Daily Wage Rate ({project.currency.symbol || '₹'})
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        step={50}
+                        value={dailyWageRate}
+                        onChange={(e) => setDailyWageRate(Number(e.target.value))}
+                        className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
+                    Phone Number
                   </label>
-                  <InfoButton guidance={PLANNING_GUIDANCE.teamStatus} />
+                  <input
+                    type="tel"
+                    placeholder="+91 98220 00000"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+                  />
                 </div>
-                <select
-                  value={status}
-                  onChange={(e) => {
-                    setStatus(e.target.value as TeamMember['status'])
-                    if (errors.status) setErrors((prev) => ({ ...prev, status: undefined }))
-                  }}
-                  className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-sm text-[#24211F]"
-                >
-                  <option value="">Select status</option>
-                  <option value="Active">Active Team Member</option>
-                  <option value="Consulting">Consulting / Advisory</option>
-                </select>
-                {errors.status && <p className="text-xs text-red-600 mt-1">{errors.status}</p>}
+
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    placeholder="email@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+                  />
+                </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-[#E5DDD5]">
+              <div className="flex items-center justify-end gap-2 pt-4 border-t border-neutral-200">
                 <button
                   type="button"
-                  onClick={handleCloseModal}
-                  className="px-4 py-2 text-xs font-medium text-[#716A64] hover:bg-[#F6F3EE] rounded-xl transition-colors cursor-pointer"
+                  onClick={() => setShowMemberModal(false)}
+                  className="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs cursor-pointer"
+                  className="px-4 py-2 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors"
                 >
-                  {editingMember ? 'Save Changes' : 'Add Member'}
+                  Save Member
                 </button>
               </div>
             </form>
@@ -416,26 +707,149 @@ export const TeamTab: FC<TeamTabProps> = ({
         </div>
       )}
 
-      {/* Discard Confirmation Modal */}
-      <ConfirmModal
-        isOpen={showDiscardConfirm}
-        title="Discard Unsaved Changes?"
-        message="You have modified stakeholder details that have not been saved. Are you sure you want to discard your changes?"
-        confirmText="Discard Changes"
-        cancelText="Keep Editing"
-        variant="warning"
-        onConfirm={handleConfirmDiscard}
-        onCancel={() => setShowDiscardConfirm(false)}
-      />
+      {/* Log Wage Payment Modal */}
+      {showPaymentModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150"
+          onClick={() => setShowPaymentModal(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl border border-neutral-200 max-w-md w-full shadow-2xl overflow-hidden my-8"
+          >
+            <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-neutral-200">
+              <div>
+                <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-500 block">
+                  Disburse Wage
+                </span>
+                <h3 className="text-base font-bold text-neutral-900">
+                  Log Wage: {showPaymentModal.name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPaymentModal(null)}
+                className="p-1 text-neutral-400 hover:text-neutral-900 rounded-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleRecordPayment} className="p-6 space-y-4">
+              <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200 text-xs text-neutral-600 font-mono">
+                <span>Daily Rate: </span>
+                <strong className="text-neutral-900">
+                  {formatCurrencyAmount(showPaymentModal.dailyWageRate || 950, project.currency.code || 'INR')}
+                </strong>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
+                    Days Worked
+                  </label>
+                  <input
+                    type="number"
+                    min={0.5}
+                    step={0.5}
+                    value={daysWorked}
+                    onChange={(e) => {
+                      const d = Number(e.target.value)
+                      setDaysWorked(d)
+                      setPaymentAmount(d * (showPaymentModal.dailyWageRate || 950))
+                    }}
+                    className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
+                    Total Amount ({project.currency.symbol || '₹'}) *
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    value={paymentAmount}
+                    onChange={(e) => setPaymentAmount(Number(e.target.value))}
+                    className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs font-mono font-bold text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
+                    Date
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={paymentDate}
+                    onChange={(e) => setPaymentDate(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
+                    Method
+                  </label>
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+                  >
+                    <option value="UPI / Direct Transfer">UPI / Transfer</option>
+                    <option value="Cash Disbursement">Cash</option>
+                    <option value="Cheque">Cheque</option>
+                    <option value="Bank NEFT / RTGS">Bank NEFT</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
+                  Reference Note
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Fortnightly wage for plinth reinforcement"
+                  value={paymentNotes}
+                  onChange={(e) => setPaymentNotes(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-4 border-t border-neutral-200">
+                <button
+                  type="button"
+                  onClick={() => setShowPaymentModal(null)}
+                  className="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors"
+                >
+                  Record Payment
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Delete Confirmation Modal */}
       <ConfirmModal
         isOpen={memberToDelete !== null}
-        title="Remove Team Member?"
-        message="Are you sure you want to remove this team member from the project registry? This action cannot be undone."
-        confirmText="Confirm Delete"
-        cancelText="Cancel"
-        variant="danger"
+        title="Remove Team Member"
+        message="Are you sure you want to remove this member from the project? Historical recorded payments will remain in the financial ledger."
+        confirmText="Remove Member"
+        isDestructive
         onConfirm={handleConfirmDelete}
         onCancel={() => setMemberToDelete(null)}
       />

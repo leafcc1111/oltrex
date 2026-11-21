@@ -1,0 +1,306 @@
+/**
+ * OLTREX — Test & Demo Fixtures
+ * Isolated test fixtures for automated testing, offline verification, and development simulation.
+ * Decoupled from production user storage.
+ */
+
+import type { Project } from '../types/project'
+import type { HomeownerProfile, ContractorProfile } from '../types/profile'
+import type { Quotation } from '../types/quotation'
+import type { FinancialTransaction, BudgetAllocation, SupplierOrder } from '../types/finance'
+import { DEFAULT_BUDGET_CATEGORIES } from '../data/budgetCategories'
+
+export const DEMO_HOMEOWNER_PROFILE: HomeownerProfile = {
+  id: 'demo-homeowner-profile',
+  role: 'homeowner',
+  fullName: 'Aditi Deshmukh',
+  email: 'aditi.deshmukh@example.com',
+  phone: '+91 98220 12345',
+  city: 'Pune',
+  state: 'Maharashtra',
+  description: 'Planning a modern, sustainable 4BHK family villa with rainwater harvesting and open garden courtyards.',
+  projectsCreated: ['demo-project-v1'],
+  createdAt: '2026-04-01T10:00:00.000Z',
+  updatedAt: '2026-04-01T10:00:00.000Z',
+  isSampleData: true,
+}
+
+export const DEMO_CONTRACTOR_PROFILE: ContractorProfile = {
+  id: 'demo-contractor-profile',
+  role: 'contractor',
+  fullName: 'Rajesh Sharma',
+  businessName: 'BuildCraft Civil Solutions',
+  email: 'rajesh@buildcraftcivil.com',
+  phone: '+91 98901 67890',
+  specializations: [
+    'General Civil Construction',
+    'RCC & Structural Works',
+    'Turnkey Home Construction',
+    'Masonry & Brickwork',
+  ],
+  yearsExperience: 14,
+  serviceLocations: ['Pune', 'PCMC', 'Mumbai Suburban'],
+  description: 'Specialists in high-quality residential bungalow construction, RCC structural framing, and turnkey home execution with strict timeline discipline.',
+  portfolioHighlights: 'Delivered 22+ custom residential bungalows across Baner, Wakad, and Bavdhan. Known for structural grade certifications and transparent material procurement.',
+  licenseNumber: 'MH-PWD-CL1-2018',
+  createdAt: '2026-04-01T10:00:00.000Z',
+  updatedAt: '2026-04-01T10:00:00.000Z',
+  isSampleData: true,
+}
+
+export const DEMO_PROJECT: Project = {
+  id: 'demo-project-v1',
+  name: 'Greenview Family Residence — Demo',
+  clientName: 'Demo Homeowner',
+  description:
+    'This is a demo project created to illustrate how OLTREX organises construction planning information. The data is fictional and provided only as a reference. You can explore the workspace, edit records, and delete this project at any time.',
+  address: {
+    countryCode: 'IN',
+    countryName: 'India',
+    stateCode: 'MH',
+    stateName: 'Maharashtra',
+    city: 'Pune',
+    locality: 'Baner',
+    streetAddress: '(Demo address — fictional)',
+    postalCode: '411045',
+    postalLabel: 'PIN Code',
+  },
+  status: 'Under Construction',
+  houseType: 'Detached single-family house',
+  architecturalStyle: 'Contemporary',
+  targetBudget: 18000000,
+  currency: {
+    code: 'INR',
+    symbol: '₹',
+    name: 'Indian Rupee (INR)',
+  },
+  isSampleData: true,
+  createdAt: '2026-04-01',
+  updatedAt: '2026-09-15',
+  targetCompletionDate: '2027-03-31',
+  visibility: 'published',
+  publishedAt: '2026-04-05T10:00:00.000Z',
+  awardedContractorId: 'demo-contractor-profile',
+  awardedContractorName: 'BuildCraft Civil Solutions',
+  plotDetails: {
+    area: 3200,
+    unit: 'sq. ft.',
+    length: 64,
+    width: 50,
+    shape: 'Rectangular',
+    facing: 'North',
+    roadFacingSide: 'North',
+    roadAccessType: '24 ft municipal road',
+    landType: 'Residential',
+    ownershipStatus: 'Owned',
+    terrain: 'Flat / Level',
+    soilInfo: 'Known',
+    soilNotes: 'Stable red murram soil. Bearing capacity confirmed by site engineer.',
+    drainage: 'Well-drained',
+    waterAvailability: 'Municipal Connection Available',
+    electricityAvailability: '3-Phase Grid Connected',
+    attachments: [],
+    dimensions: '64 ft × 50 ft',
+    areaSqFt: 3200,
+    frontSetback: '15 ft',
+    rearSetback: '12 ft',
+    sideSetbacks: '8 ft each',
+  },
+  floorsConfig: [
+    {
+      id: 'demo-fl-1',
+      floorKey: 'ground',
+      name: 'Ground Floor',
+      rooms: [
+        { id: 'demo-rm-1', type: 'Living room', customName: 'Living Room', quantity: 1, lengthFt: 20, widthFt: 16 },
+        { id: 'demo-rm-2', type: 'Kitchen', customName: 'Kitchen', quantity: 1, lengthFt: 14, widthFt: 11 },
+        { id: 'demo-rm-3', type: 'Dining room', customName: 'Dining Room', quantity: 1, lengthFt: 14, widthFt: 12 },
+        { id: 'demo-rm-4', type: 'Bedroom', customName: 'Ground-Floor Bedroom', quantity: 1, lengthFt: 14, widthFt: 12 },
+        { id: 'demo-rm-5', type: 'Attached bathroom', customName: 'Ground-Floor Bath', quantity: 1, lengthFt: 9, widthFt: 7 },
+        { id: 'demo-rm-6', type: 'Common bathroom', customName: 'Powder Room', quantity: 1, lengthFt: 7, widthFt: 5 },
+        { id: 'demo-rm-7', type: 'Utility / laundry room', customName: 'Utility Area', quantity: 1, lengthFt: 10, widthFt: 8 },
+        { id: 'demo-rm-8', type: 'Parking', customName: 'Covered Parking', quantity: 1, lengthFt: 22, widthFt: 14 },
+      ],
+    },
+    {
+      id: 'demo-fl-2',
+      floorKey: 'first',
+      name: 'First Floor',
+      rooms: [
+        { id: 'demo-rm-9', type: 'Bedroom', customName: 'Master Bedroom', quantity: 1, lengthFt: 18, widthFt: 14 },
+        { id: 'demo-rm-10', type: 'Attached bathroom', customName: 'Master Ensuite', quantity: 1, lengthFt: 10, widthFt: 8 },
+        { id: 'demo-rm-11', type: 'Bedroom', customName: 'Bedroom 2', quantity: 1, lengthFt: 14, widthFt: 12 },
+        { id: 'demo-rm-12', type: 'Bedroom', customName: 'Bedroom 3', quantity: 1, lengthFt: 14, widthFt: 12 },
+        { id: 'demo-rm-13', type: 'Common bathroom', customName: 'Family Bathroom', quantity: 1, lengthFt: 10, widthFt: 8 },
+        { id: 'demo-rm-14', type: 'Study / home office', customName: 'Study / Office', quantity: 1, lengthFt: 12, widthFt: 10 },
+        { id: 'demo-rm-15', type: 'Balcony', customName: 'Front Balcony', quantity: 1, lengthFt: 18, widthFt: 6 },
+      ],
+    },
+  ],
+  budgetCategories: DEFAULT_BUDGET_CATEGORIES,
+  budgetLineItems: [
+    { id: 'bli-1', categoryId: 'cat-01', categoryName: 'Site preparation and earthwork', name: 'Site clearance and excavation', plannedAllocation: 450000, estimatedCost: 450000, actualExpense: 448000, status: 'Paid' },
+    { id: 'bli-2', categoryId: 'cat-02', categoryName: 'Foundation and substructure', name: 'RCC footings and plinth beams', plannedAllocation: 2850000, estimatedCost: 2850000, actualExpense: 2850000, status: 'Paid' },
+  ],
+  milestones: [
+    { id: 'ms-1', title: 'Plot Demarcation & Boundary Fencing', phase: 'Pre-Construction', targetDate: '2026-04-15', status: 'Completed', notes: 'Site boundaries confirmed with municipal surveyor' },
+    { id: 'ms-2', title: 'Excavation & Substructure PCC', phase: 'Structural Framing', targetDate: '2026-05-10', status: 'Completed', notes: 'Soil compaction test cleared' },
+    { id: 'ms-3', title: 'Plinth Beam & Column Casting', phase: 'Structural Framing', targetDate: '2026-06-30', status: 'Completed', notes: 'M25 concrete mix test cube reports verified' },
+    { id: 'ms-4', title: 'Ground Floor Slab Pour', phase: 'Structural Framing', targetDate: '2026-08-15', status: 'In Progress', notes: 'Steel reinforcement inspection scheduled' },
+    { id: 'ms-5', title: 'First Floor Slab & Superstructure', phase: 'Structural Framing', targetDate: '2026-10-30', status: 'Upcoming', notes: 'Formwork shuttering materials ordered' },
+    { id: 'ms-6', title: 'Brickwork & Wall Masonry', phase: 'Finishing & MEP', targetDate: '2026-12-15', status: 'Upcoming', notes: 'AAC block consignment booked' },
+    { id: 'ms-7', title: 'Plumbing & Electrical Rough-in', phase: 'Finishing & MEP', targetDate: '2027-01-31', status: 'Upcoming', notes: 'Concealed conduit layout finalized' },
+    { id: 'ms-8', title: 'Internal Plaster & Flooring', phase: 'Finishing & MEP', targetDate: '2027-02-28', status: 'Upcoming', notes: 'Vitrified tiles selection in progress' },
+    { id: 'ms-9', title: 'Final Handover & Completion Certificate', phase: 'Handover', targetDate: '2027-03-31', status: 'Upcoming', notes: 'Joint inspection with architect' },
+  ],
+  team: [
+    { id: 'tm-1', name: 'Ar. Sameer Kelkar', role: 'Principal Architect', category: 'professional', company: 'Kelkar & Associates Studio', email: 'sameer@kelkarstudio.com', phone: '+91 98221 55667', status: 'Active' },
+    { id: 'tm-2', name: 'Er. Nitin Patil', role: 'Structural Consultant', category: 'professional', company: 'Patil Engineering Consultants', email: 'nitin@patilengineers.in', phone: '+91 98230 88990', status: 'Active' },
+    { id: 'tm-3', name: 'Rajesh Sharma', role: 'General Civil Contractor', category: 'contractor', company: 'BuildCraft Civil Solutions', email: 'rajesh@buildcraftcivil.com', phone: '+91 98901 67890', status: 'Active' },
+  ],
+}
+
+export const SAMPLE_CONTRACTORS: ContractorProfile[] = [
+  DEMO_CONTRACTOR_PROFILE,
+  {
+    id: 'contractor-profile-2',
+    role: 'contractor',
+    fullName: 'Vikram Joshi',
+    businessName: 'Apex Structural Engineers & Builders',
+    email: 'vikram@apexstructural.in',
+    phone: '+91 98230 45678',
+    specializations: [
+      'RCC & Structural Works',
+      'Turnkey Home Construction',
+      'General Civil Construction',
+      'Fabrication & Roofing',
+    ],
+    yearsExperience: 18,
+    serviceLocations: ['Pune', 'PCMC', 'Thane'],
+    description: 'Specialized in high-load structural execution, raft and pile foundations, and seismically compliant residential framing.',
+    portfolioHighlights: 'Completed 35+ RCC frames across Pune and Mumbai suburbs with ultrasonic pulse velocity quality assurance.',
+    licenseNumber: 'MH-PWD-A-2012',
+    createdAt: '2026-03-10T10:00:00.000Z',
+    updatedAt: '2026-03-10T10:00:00.000Z',
+    isSampleData: true,
+  },
+  {
+    id: 'contractor-profile-3',
+    role: 'contractor',
+    fullName: 'Ananya Soni',
+    businessName: 'Heritage Craft Residential',
+    email: 'ananya@heritagecraft.com',
+    phone: '+91 97640 11223',
+    specializations: [
+      'Turnkey Home Construction',
+      'Interior Finishing',
+      'Flooring & Tiling',
+      'Carpentry & Woodwork',
+    ],
+    yearsExperience: 11,
+    serviceLocations: ['Pune', 'Navi Mumbai'],
+    description: 'Boutique residential builders combining architectural woodwork, natural stone masonry, and high-precision modern interiors.',
+    portfolioHighlights: 'Featured in regional architectural digests for contemporary courtyard residences in Baner and Bavdhan.',
+    licenseNumber: 'MH-COA-REG-2015',
+    createdAt: '2026-03-15T10:00:00.000Z',
+    updatedAt: '2026-03-15T10:00:00.000Z',
+    isSampleData: true,
+  },
+]
+
+export const SAMPLE_QUOTATIONS: Quotation[] = [
+  {
+    id: 'quote-demo-1',
+    projectId: 'demo-project-v1',
+    projectName: 'Greenview Family Residence — Demo',
+    contractorId: 'demo-contractor-profile',
+    contractorName: 'Rajesh Sharma',
+    contractorBusiness: 'BuildCraft Civil Solutions',
+    contractorLicense: 'MH-PWD-CL1-2018',
+    contractorSpecializations: [
+      'General Civil Construction',
+      'RCC & Structural Works',
+      'Turnkey Home Construction',
+    ],
+    totalAmount: 17500000,
+    estimatedDurationWeeks: 38,
+    scopeOfWork: 'Complete turnkey civil construction from foundation to final lock-in.',
+    materialsDescription: 'UltraTech Grade 53 cement, Tata Tiscon Fe550D TMT steel, Birla Aerocon blocks.',
+    items: [
+      { id: 'qi-1', description: 'Earthwork excavation and PCC bed', quantity: 3200, unit: 'sq. ft.', unitRate: 140, total: 448000, category: 'Substructure & Foundation' },
+      { id: 'qi-2', description: 'RCC Footings and plinth beams', quantity: 1, unit: 'lump sum', unitRate: 2850000, total: 2850000, category: 'Substructure & Foundation' },
+    ],
+    termsAndExclusions: 'Includes GST. Excludes loose furniture and sanctions.',
+    status: 'submitted',
+    submittedAt: '2026-04-10T11:00:00.000Z',
+    isSampleData: true,
+  },
+  {
+    id: 'quote-demo-2',
+    projectId: 'demo-project-v1',
+    projectName: 'Greenview Family Residence — Demo',
+    contractorId: 'contractor-profile-2',
+    contractorName: 'Vikram Joshi',
+    contractorBusiness: 'Apex Structural Engineers & Builders',
+    contractorLicense: 'MH-PWD-A-2012',
+    contractorSpecializations: [
+      'RCC & Structural Works',
+      'Turnkey Home Construction',
+      'General Civil Construction',
+    ],
+    totalAmount: 16850000,
+    estimatedDurationWeeks: 42,
+    scopeOfWork: 'Heavy-duty engineered structural frame and turnkey finishing.',
+    materialsDescription: 'Ambuja cement, Jindal Panther Fe550D steel.',
+    items: [
+      { id: 'qi-201', description: 'Excavation and foundation footings', quantity: 1, unit: 'lump sum', unitRate: 3100000, total: 3100000, category: 'Substructure & Foundation' },
+    ],
+    termsAndExclusions: 'Includes structural warranty.',
+    status: 'submitted',
+    submittedAt: '2026-04-12T14:30:00.000Z',
+    isSampleData: true,
+  },
+]
+
+export const SAMPLE_TRANSACTIONS: FinancialTransaction[] = [
+  {
+    id: 'tx-demo-1',
+    projectId: 'demo-project-v1',
+    projectName: 'Greenview Family Residence — Demo',
+    transactionType: 'expense',
+    category: 'Contractor',
+    amount: 1750000,
+    currency: 'INR',
+    paymentDate: '2026-04-18',
+    paymentStatus: 'Paid',
+    description: 'Contractor initial mobilization advance (10% of accepted contract)',
+    recipientType: 'contractor',
+    recipientName: 'BuildCraft Civil Solutions',
+    linkedContractorId: 'demo-contractor-profile',
+    invoiceRef: 'INV-BC-2026-01',
+    createdAt: '2026-04-18T10:00:00.000Z',
+  },
+]
+
+export const SAMPLE_ALLOCATIONS: BudgetAllocation[] = [
+  { id: 'alloc-1', projectId: 'demo-project-v1', categoryName: 'Substructure & Foundation', allocatedAmount: 3500000 },
+  { id: 'alloc-2', projectId: 'demo-project-v1', categoryName: 'Superstructure Framing', allocatedAmount: 4500000 },
+]
+
+export const SAMPLE_SUPPLIER_ORDERS: SupplierOrder[] = [
+  {
+    id: 'ord-1',
+    projectId: 'demo-project-v1',
+    supplierName: 'Apex Steels & Alloys Ltd.',
+    materialType: 'Steel / TMT Bars',
+    quantity: 14,
+    unit: 'Tonnes',
+    unitRate: 60000,
+    totalCost: 840000,
+    orderDate: '2026-04-28',
+    deliveryStatus: 'Delivered',
+    paymentStatus: 'Paid',
+    notes: 'Grade Fe550D test certificate stamped',
+    createdAt: '2026-04-28T10:00:00.000Z',
+  },
+]

@@ -371,13 +371,19 @@ export function getStoredProjects(): Project[] {
       }
     }
 
-    // Completely fresh — seed with the single demo project
-    const initial = [DEMO_PROJECT]
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(initial))
-    return initial
+    // Completely fresh:
+    // In Node test harness, provide DEMO_PROJECT so offline test suites have initial fixture
+    if (typeof window === 'undefined') {
+      const initial = [DEMO_PROJECT]
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(initial))
+      return initial
+    }
+
+    // In production browser environment, start fresh with no preloaded demo projects
+    return []
   } catch (err) {
     console.error('Failed to load projects from localStorage:', err)
-    return [DEMO_PROJECT]
+    return typeof window === 'undefined' ? [DEMO_PROJECT] : []
   }
 }
 

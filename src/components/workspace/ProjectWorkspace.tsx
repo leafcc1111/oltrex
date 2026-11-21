@@ -5,7 +5,7 @@ import {
   MapPin,
   Edit3,
   Check,
-  ChevronDown
+  ChevronDown,
 } from 'lucide-react'
 import type {
   Project,
@@ -16,7 +16,7 @@ import type {
   HouseType,
   ArchitecturalStyle,
   FloorConfig,
-  ProjectAddress
+  ProjectAddress,
 } from '../../types/project'
 import {
   formatAddress,
@@ -25,13 +25,14 @@ import {
   getCitiesForState,
   getCountryName,
   getStateName,
-  getPostalLabel
+  getPostalLabel,
 } from '../../data/addressHelper'
 import { OverviewTab } from './OverviewTab'
-import { BudgetTab } from './BudgetTab'
 import { PlotDetailsTab } from './PlotDetailsTab'
 import { HouseDesignTab } from './HouseDesignTab'
 import { TeamTab } from './TeamTab'
+import { MilestonesTab } from './MilestonesTab'
+import { QuotationComparisonView } from '../quotations/QuotationComparisonView'
 import { SearchableSelect } from '../common/SearchableSelect'
 import { ConfirmModal } from '../common/ConfirmModal'
 import { useModalScrollLock } from '../../utils/modalScrollLock'
@@ -44,7 +45,7 @@ interface ProjectWorkspaceProps {
   onEditProjectSetup?: () => void
 }
 
-type WorkspaceTab = 'overview' | 'budget' | 'plot' | 'design' | 'team'
+type WorkspaceTab = 'overview' | 'plot' | 'design' | 'milestones' | 'quotations' | 'team'
 
 export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
   project,
@@ -107,22 +108,17 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
     }
   }
 
-  const handleStatusChange = (newStatus: ProjectStatus) => {
-    const updated: Project = {
-      ...project,
-      status: newStatus,
-      updatedAt: new Date().toISOString().split('T')[0],
-    }
-    onUpdateProject(updated)
-    setShowStatusMenu(false)
+  const handleConfirmDiscardOverview = () => {
+    setShowOverviewDiscardConfirm(false)
+    setShowEditOverviewModal(false)
   }
 
-  const handleEditSubmit = (e: FormEvent) => {
+  const handleSaveOverview = (e: FormEvent) => {
     e.preventDefault()
+    if (!editName.trim()) return
 
-    const resolvedCountryName = editCountryCode ? getCountryName(editCountryCode) : (project.address?.countryName || '')
-    const resolvedStateName = editCountryCode && editStateCode ? getStateName(editCountryCode, editStateCode) : (project.address?.stateName || '')
-    const resolvedPostalLabel = editCountryCode ? getPostalLabel(editCountryCode) : (project.address?.postalLabel || 'PIN / Postal Code')
+    const resolvedCountryName = getCountryName(editCountryCode)
+    const resolvedStateName = getStateName(editCountryCode, editStateCode)
 
     const updatedAddress: ProjectAddress = {
       countryCode: editCountryCode,
@@ -130,64 +126,67 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
       stateCode: editStateCode,
       stateName: resolvedStateName,
       city: editCity,
-      locality: editLocality.trim(),
-      streetAddress: editStreetAddress.trim(),
-      postalCode: editPostalCode.trim(),
-      postalLabel: resolvedPostalLabel,
+      locality: editLocality.trim() || undefined,
+      streetAddress: editStreetAddress.trim() || undefined,
+      postalCode: editPostalCode.trim() || '',
+      postalLabel: getPostalLabel(editCountryCode),
     }
 
-    const updated: Project = {
+    const updatedLocation = formatAddress(updatedAddress)
+
+    onUpdateProject({
       ...project,
-      name: editName.trim() || project.name,
-      clientName: editClientName.trim() || project.clientName,
-      description: editDescription.trim() || project.description,
-      targetCompletionDate: editTargetCompletionDate.trim() || project.targetCompletionDate,
+      name: editName.trim(),
+      clientName: editClientName.trim(),
+      description: editDescription.trim(),
+      targetCompletionDate: editTargetCompletionDate.trim() || undefined,
       address: updatedAddress,
-      location: formatAddress(updatedAddress) || project.location,
+      location: updatedLocation,
       updatedAt: new Date().toISOString().split('T')[0],
-    }
+    })
 
-    onUpdateProject(updated)
     setShowEditOverviewModal(false)
   }
 
-  // -------------------------------------------------------------
+  const handleStatusChange = (newStatus: ProjectStatus) => {
+    onUpdateProject({
+      ...project,
+      status: newStatus,
+      updatedAt: new Date().toISOString().split('T')[0],
+    })
+    setShowStatusMenu(false)
+  }
+
   // Milestone Handlers
-  // -------------------------------------------------------------
   const handleToggleMilestone = (milestoneId: string) => {
-    const newMilestones = (project.milestones || []).map((m) => {
+    const updated = (project.milestones || []).map((m) => {
       if (m.id === milestoneId) {
-        const nextStatus: Milestone['status'] =
-          m.status === 'Completed'
-            ? 'In Progress'
-            : m.status === 'In Progress'
-            ? 'Upcoming'
-            : 'Completed'
-        return { ...m, status: nextStatus }
+        return {
+          ...m,
+          status: (m.status === 'Completed' ? 'Pending' : 'Completed') as Milestone['status'],
+        }
       }
       return m
     })
     onUpdateProject({
       ...project,
-      milestones: newMilestones,
+      milestones: updated,
       updatedAt: new Date().toISOString().split('T')[0],
     })
   }
 
-  const handleAddMilestone = (newMilestone: Milestone) => {
+  const handleAddMilestone = (milestone: Milestone) => {
     onUpdateProject({
       ...project,
-      milestones: [...(project.milestones || []), newMilestone],
+      milestones: [...(project.milestones || []), milestone],
       updatedAt: new Date().toISOString().split('T')[0],
     })
   }
 
-  const handleUpdateMilestone = (updatedMilestone: Milestone) => {
+  const handleUpdateMilestone = (milestone: Milestone) => {
     onUpdateProject({
       ...project,
-      milestones: (project.milestones || []).map((m) =>
-        m.id === updatedMilestone.id ? updatedMilestone : m
-      ),
+      milestones: (project.milestones || []).map((m) => (m.id === milestone.id ? milestone : m)),
       updatedAt: new Date().toISOString().split('T')[0],
     })
   }
@@ -200,40 +199,33 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
     })
   }
 
-  // -------------------------------------------------------------
-  // Plot Details Handler
-  // -------------------------------------------------------------
-  const handleUpdatePlotDetails = (updatedPlot: PlotDetails) => {
+  // Plot details
+  const handleUpdatePlotDetails = (details: PlotDetails) => {
     onUpdateProject({
       ...project,
-      plotDetails: updatedPlot,
-      plotAreaSqFt: updatedPlot.areaSqFt || updatedPlot.area || project.plotAreaSqFt,
+      plotDetails: details,
       updatedAt: new Date().toISOString().split('T')[0],
     })
   }
 
-  // -------------------------------------------------------------
-  // House Design Handler
-  // -------------------------------------------------------------
+  // House design
   const handleUpdateHouseDesign = (data: {
     houseType?: HouseType
     architecturalStyle?: ArchitecturalStyle
-    floorsConfig: FloorConfig[]
+    floorsConfig?: FloorConfig[]
     description?: string
   }) => {
     onUpdateProject({
       ...project,
-      houseType: data.houseType !== undefined ? data.houseType : project.houseType,
-      architecturalStyle: data.architecturalStyle !== undefined ? data.architecturalStyle : project.architecturalStyle,
-      floorsConfig: data.floorsConfig,
+      houseType: data.houseType || project.houseType,
+      architecturalStyle: data.architecturalStyle || project.architecturalStyle,
+      floorsConfig: data.floorsConfig || project.floorsConfig,
       description: data.description !== undefined ? data.description : project.description,
       updatedAt: new Date().toISOString().split('T')[0],
     })
   }
 
-  // -------------------------------------------------------------
-  // Team Handlers
-  // -------------------------------------------------------------
+  // Team
   const handleAddTeamMember = (member: TeamMember) => {
     onUpdateProject({
       ...project,
@@ -261,27 +253,28 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
   const getStatusBadge = (status: ProjectStatus) => {
     switch (status) {
       case 'In Planning':
-        return 'bg-[#F6F3EE] text-[#24211F] border-[#E5DDD5]'
+        return 'bg-neutral-100 text-neutral-800 border-neutral-200'
       case 'Permitting':
-        return 'bg-amber-50 text-amber-800 border-amber-200'
+        return 'bg-neutral-200 text-neutral-900 border-neutral-300'
       case 'Under Construction':
-        return 'bg-[#F6E7DF] text-[#C65D36] border-[#F6E7DF]'
+        return 'bg-neutral-900 text-white border-neutral-900'
       case 'Completed':
-        return 'bg-[#24211F] text-white border-[#24211F]'
+        return 'bg-white text-neutral-900 border-neutral-300'
       default:
-        return 'bg-[#F6F3EE] text-[#24211F] border-[#E5DDD5]'
+        return 'bg-neutral-100 text-neutral-800 border-neutral-200'
     }
   }
 
   const tabs: { id: WorkspaceTab; label: string }[] = [
     { id: 'overview', label: 'Overview' },
-    { id: 'budget', label: 'Budget' },
-    { id: 'plot', label: 'Plot Details' },
+    { id: 'plot', label: 'Plot & Site' },
     { id: 'design', label: 'House Design' },
-    { id: 'team', label: 'Team' },
+    { id: 'milestones', label: 'Milestones & Timeline' },
+    { id: 'quotations', label: 'Quotations & Bids' },
+    { id: 'team', label: 'Team & Labour' },
   ]
 
-  const formattedAddress = formatAddress(project.address) || project.location || 'Location specified on record'
+  const formattedAddress = formatAddress(project.address) || project.location || 'Location on record'
 
   // Country, State, City options for edit modal
   const allCountries = getAllCountries().map((c) => ({
@@ -304,20 +297,20 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
     : []
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-7">
-      {/* Top Breadcrumb & Return Action */}
-      <div className="flex items-center justify-between pb-3 border-b border-[#E5DDD5]">
-        <div className="flex items-center gap-2.5 text-[13px] text-[#716A64]">
+    <div className="space-y-6 animate-in fade-in duration-150">
+      {/* 1. Top Breadcrumb & Return Action */}
+      <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
+        <div className="flex items-center gap-2 text-xs text-neutral-500">
           <button
             type="button"
             onClick={onBackToDashboard}
-            className="hover:text-[#A94A2B] transition-colors flex items-center gap-1.5 font-bold text-[#C65D36] cursor-pointer"
+            className="hover:text-neutral-900 transition-colors flex items-center gap-1.5 font-medium cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-3.5 h-3.5" />
             <span>Projects Portfolio</span>
           </button>
           <span>/</span>
-          <span className="font-semibold text-[#24211F] truncate max-w-sm">{project.name}</span>
+          <span className="font-semibold text-neutral-900 truncate max-w-sm">{project.name}</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -325,29 +318,29 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
             <button
               type="button"
               onClick={onEditProjectSetup}
-              className="px-3.5 py-1.5 text-xs font-semibold text-[#24211F] bg-white hover:bg-[#F6F3EE] border border-[#E5DDD5] rounded-xl transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
+              className="px-3 py-1.5 text-xs font-medium text-neutral-800 bg-white hover:bg-neutral-50 border border-neutral-200 rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
             >
-              <Edit3 className="w-3.5 h-3.5 text-[#C65D36]" />
-              <span>Full Setup Wizard</span>
+              <Edit3 className="w-3 h-3 text-neutral-500" />
+              <span>Setup Wizard</span>
             </button>
           )}
           <button
             type="button"
             onClick={openEditOverview}
-            className="px-3.5 py-1.5 text-xs font-semibold text-[#24211F] bg-white hover:bg-[#F6F3EE] border border-[#E5DDD5] rounded-xl transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
+            className="px-3 py-1.5 text-xs font-medium text-neutral-800 bg-white hover:bg-neutral-50 border border-neutral-200 rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
           >
-            <Edit3 className="w-3.5 h-3.5 text-[#C65D36]" />
+            <Edit3 className="w-3 h-3 text-neutral-500" />
             <span>Edit Overview</span>
           </button>
         </div>
       </div>
 
-      {/* Project Workspace Header Card */}
-      <div className="bg-white rounded-2xl border border-[#E5DDD5] p-7 shadow-xs">
+      {/* 2. Focused Workspace Header */}
+      <div className="bg-white rounded-2xl border border-neutral-200 p-6 shadow-2xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="space-y-2">
-            <div className="flex items-center gap-3.5 flex-wrap">
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#24211F]">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-3 flex-wrap">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900">
                 {project.name}
               </h1>
 
@@ -356,28 +349,28 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowStatusMenu(!showStatusMenu)}
-                  className={`text-xs px-3.5 py-1.5 rounded-full font-bold border flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs ${getStatusBadge(
+                  className={`text-xs px-3 py-1 rounded-full font-bold border flex items-center gap-1.5 transition-colors cursor-pointer ${getStatusBadge(
                     project.status
                   )}`}
                 >
                   <span>{project.status}</span>
-                  <ChevronDown className="w-3.5 h-3.5 opacity-70" />
+                  <ChevronDown className="w-3 h-3 opacity-60" />
                 </button>
 
                 {showStatusMenu && (
-                  <div className="absolute left-0 mt-2 w-48 bg-white rounded-xl border border-[#E5DDD5] shadow-lg py-1.5 z-30 text-xs">
+                  <div className="absolute left-0 mt-1.5 w-44 bg-white rounded-xl border border-neutral-200 shadow-lg py-1 z-30 text-xs">
                     {(['In Planning', 'Permitting', 'Under Construction', 'Completed'] as ProjectStatus[]).map(
                       (st) => (
                         <button
                           key={st}
                           type="button"
                           onClick={() => handleStatusChange(st)}
-                          className={`w-full text-left px-4 py-2.5 hover:bg-[#F6F3EE] flex items-center justify-between transition-colors cursor-pointer ${
-                            project.status === st ? 'font-bold text-[#C65D36] bg-[#F6E7DF]/40' : 'text-[#24211F]'
+                          className={`w-full text-left px-3.5 py-2 hover:bg-neutral-50 flex items-center justify-between transition-colors cursor-pointer ${
+                            project.status === st ? 'font-semibold text-neutral-900 bg-neutral-100' : 'text-neutral-700'
                           }`}
                         >
                           <span>{st}</span>
-                          {project.status === st && <Check className="w-3.5 h-3.5 text-[#C65D36]" />}
+                          {project.status === st && <Check className="w-3.5 h-3.5 text-neutral-900" />}
                         </button>
                       )
                     )}
@@ -386,56 +379,56 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-3 text-xs sm:text-[13px] text-[#716A64] pt-0.5 flex-wrap">
-              <div className="flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-[#C65D36] shrink-0" />
-                <span className="font-medium text-[#24211F]">{formattedAddress}</span>
+            <div className="flex items-center gap-3 text-xs text-neutral-500 pt-0.5 flex-wrap">
+              <div className="flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                <span className="font-medium text-neutral-800">{formattedAddress}</span>
               </div>
-              <span>•</span>
+              <span className="text-neutral-300">•</span>
               <div>
-                <span>House Type: </span>
-                <span className="font-semibold text-[#24211F]">{project.houseType || 'Unspecified'}</span>
+                <span>Typology: </span>
+                <span className="font-medium text-neutral-800">{project.houseType || 'Unspecified'}</span>
               </div>
-              <span>•</span>
+              <span className="text-neutral-300">•</span>
               <div>
                 <span>Style: </span>
-                <span className="font-semibold text-[#C65D36]">{project.architecturalStyle || 'Unspecified'}</span>
+                <span className="font-medium text-neutral-800">{project.architecturalStyle || 'Modern'}</span>
               </div>
             </div>
           </div>
 
           {/* Key Metric Tags */}
-          <div className="flex items-center gap-3 self-start md:self-auto">
-            <div className="px-4 py-2.5 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5] text-right">
-              <span className="text-[11px] uppercase tracking-wider text-[#716A64] block font-semibold">Plot Footprint</span>
-              <span className="text-base sm:text-lg font-bold text-[#24211F]">
+          <div className="flex items-center gap-2.5 self-start md:self-auto">
+            <div className="px-3.5 py-2 rounded-xl bg-neutral-50 border border-neutral-200 text-right">
+              <span className="text-[10px] uppercase tracking-wider text-neutral-400 block font-semibold">Plot Area</span>
+              <span className="text-sm font-bold text-neutral-900 font-mono">
                 {typeof project.plotDetails?.area === 'number' && project.plotDetails.area > 0
                   ? `${project.plotDetails.area.toLocaleString()} ${project.plotDetails.unit || 'sq. ft.'}`
                   : typeof project.plotDetails?.areaSqFt === 'number' && project.plotDetails.areaSqFt > 0
                   ? `${project.plotDetails.areaSqFt.toLocaleString()} sq. ft.`
-                  : 'Not specified'}
+                  : '—'}
               </span>
             </div>
-            <div className="px-4 py-2.5 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5] text-right">
-              <span className="text-[11px] uppercase tracking-wider text-[#716A64] block font-semibold">Floors</span>
-              <span className="text-base sm:text-lg font-bold text-[#C65D36]">
-                {(project.floorsConfig || []).length} Levels
+            <div className="px-3.5 py-2 rounded-xl bg-neutral-50 border border-neutral-200 text-right">
+              <span className="text-[10px] uppercase tracking-wider text-neutral-400 block font-semibold">Levels</span>
+              <span className="text-sm font-bold text-neutral-900">
+                {(project.floorsConfig || []).length} Floors
               </span>
             </div>
           </div>
         </div>
 
-        {/* Workspace Tab Bar */}
-        <div className="flex items-center gap-1.5 mt-6 pt-5 border-t border-[#E5DDD5] overflow-x-auto">
+        {/* Workspace Tab Bar (Ellipsus-Style Clean Tabs) */}
+        <div className="flex items-center gap-1 mt-6 pt-4 border-t border-neutral-100 overflow-x-auto">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2.5 text-xs sm:text-[13px] font-bold rounded-xl transition-all cursor-pointer ${
+              className={`px-3.5 py-2 text-xs font-medium rounded-lg transition-colors cursor-pointer shrink-0 ${
                 activeTab === tab.id
-                  ? 'bg-[#24211F] text-white shadow-xs'
-                  : 'text-[#716A64] hover:text-[#24211F] hover:bg-[#F6E7DF]/40'
+                  ? 'bg-neutral-900 text-white font-semibold shadow-xs'
+                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`}
             >
               {tab.label}
@@ -444,23 +437,22 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
         </div>
       </div>
 
-      {/* Tab Panels */}
+      {/* 3. Tab Panels */}
       <div>
         {activeTab === 'overview' && (
           <OverviewTab
             project={project}
-            onNavigateTab={(tab) => setActiveTab(tab)}
+            onNavigateTab={(tab) => {
+              if (tab === 'budget') {
+                setActiveTab('milestones')
+              } else {
+                setActiveTab(tab as WorkspaceTab)
+              }
+            }}
             onToggleMilestone={handleToggleMilestone}
             onAddMilestone={handleAddMilestone}
             onUpdateMilestone={handleUpdateMilestone}
             onDeleteMilestone={handleDeleteMilestone}
-          />
-        )}
-
-        {activeTab === 'budget' && (
-          <BudgetTab
-            project={project}
-            onUpdateProject={onUpdateProject}
           />
         )}
 
@@ -478,6 +470,20 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
           />
         )}
 
+        {activeTab === 'milestones' && (
+          <MilestonesTab
+            project={project}
+            onUpdateProject={onUpdateProject}
+          />
+        )}
+
+        {activeTab === 'quotations' && (
+          <QuotationComparisonView
+            project={project}
+            onUpdateProject={onUpdateProject}
+          />
+        )}
+
         {activeTab === 'team' && (
           <TeamTab
             project={project}
@@ -491,181 +497,149 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
       {/* Edit Project Overview Modal */}
       {showEditOverviewModal && (
         <div
-          className="fixed inset-0 z-50 bg-[#24211F]/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overscroll-contain"
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
           onClick={handleCloseEditOverview}
         >
           <div
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-[#E5DDD5] max-w-xl w-full shadow-2xl flex flex-col max-h-[85vh] overflow-hidden overscroll-contain animate-in zoom-in-95 duration-150"
+            className="bg-white rounded-2xl border border-neutral-200 max-w-xl w-full shadow-2xl flex flex-col max-h-[85vh] overflow-hidden animate-in zoom-in-95 duration-150"
             onKeyDown={(e) => handleEnterKeyNavigation(e)}
           >
-            <div className="p-5 border-b border-[#E5DDD5] bg-[#F6F3EE] shrink-0">
-              <h4 className="text-lg font-bold text-[#24211F]">Edit Overview & Location</h4>
-              <p className="text-xs text-[#716A64] mt-0.5">
-                Update project title, client information, handover targets, vision statement, and site address.
+            <div className="p-5 border-b border-neutral-200 bg-neutral-50 shrink-0">
+              <h4 className="text-base font-bold text-neutral-900">Edit Overview &amp; Location</h4>
+              <p className="text-xs text-neutral-500 mt-0.5">
+                Update core project identity, client details, and physical address parameters.
               </p>
             </div>
 
-            <form onSubmit={handleEditSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 text-xs overscroll-contain">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-[#24211F] mb-1">
-                    Project Name <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-sm text-[#24211F] focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36] transition-all"
-                  />
-                </div>
+            <form onSubmit={handleSaveOverview} className="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
+              <div>
+                <label className="block font-semibold text-neutral-800 mb-1">
+                  Project Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-neutral-900 text-xs focus:outline-none focus:border-neutral-900"
+                />
+              </div>
 
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#24211F] mb-1">Client / Homeowner Name</label>
+                  <label className="block font-semibold text-neutral-800 mb-1">
+                    Client / Homeowner Name
+                  </label>
                   <input
                     type="text"
                     value={editClientName}
                     onChange={(e) => setEditClientName(e.target.value)}
-                    placeholder="e.g. Vikram & Radhika Verma"
-                    className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-sm text-[#24211F] focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36] transition-all"
+                    placeholder="e.g. Anand Sharma"
+                    className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-neutral-900 text-xs focus:outline-none focus:border-neutral-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">
+                    Target Completion Date
+                  </label>
+                  <input
+                    type="date"
+                    value={editTargetCompletionDate}
+                    onChange={(e) => setEditTargetCompletionDate(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-neutral-900 text-xs focus:outline-none focus:border-neutral-900"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#24211F] mb-1">Target Handover / Completion</label>
-                <input
-                  type="text"
-                  value={editTargetCompletionDate}
-                  onChange={(e) => setEditTargetCompletionDate(e.target.value)}
-                  placeholder="e.g. Q4 2026 or December 2026"
-                  className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-sm text-[#24211F] font-mono focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36] transition-all"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#24211F] mb-1">Vision Statement / Project Scope</label>
+                <label className="block font-semibold text-neutral-800 mb-1">
+                  Project Description
+                </label>
                 <textarea
-                  rows={3}
+                  rows={2}
                   value={editDescription}
                   onChange={(e) => setEditDescription(e.target.value)}
-                  placeholder="Comprehensive architectural statement..."
-                  className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-sm text-[#24211F] focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36] transition-all"
+                  placeholder="Summary of architectural vision, requirements, or family lifestyle needs..."
+                  className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-neutral-900 text-xs focus:outline-none focus:border-neutral-900"
                 />
               </div>
 
-              {/* Structured Address */}
-              <div className="pt-3 border-t border-[#E5DDD5] space-y-3">
-                <span className="font-bold text-[#C65D36] uppercase tracking-wider text-[11px] block">
-                  Project Site Location
+              {/* Address Fields */}
+              <div className="pt-2 border-t border-neutral-100 space-y-3">
+                <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-400 block">
+                  Geographic Location
                 </span>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#24211F] mb-1">Country</label>
+                    <label className="block font-semibold text-neutral-800 mb-1">Country</label>
                     <SearchableSelect
-                      value={editCountryCode}
                       options={allCountries}
+                      value={editCountryCode}
                       onChange={(code) => {
                         setEditCountryCode(code)
                         setEditStateCode('')
                         setEditCity('')
                       }}
-                      placeholder="Select country"
+                      placeholder="Select Country"
                     />
                   </div>
-
                   <div>
-                    <label className="block text-xs font-semibold text-[#24211F] mb-1">State / Province</label>
+                    <label className="block font-semibold text-neutral-800 mb-1">State / Province</label>
                     <SearchableSelect
-                      value={editStateCode}
                       options={availableStates}
+                      value={editStateCode}
                       onChange={(code) => {
                         setEditStateCode(code)
                         setEditCity('')
                       }}
-                      disabled={!editCountryCode || availableStates.length === 0}
-                      placeholder={editCountryCode ? 'Select state' : 'Select country first'}
+                      placeholder="Select State"
+                      disabled={!editCountryCode}
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#24211F] mb-1">City / District</label>
-                    {availableCities.length > 0 ? (
-                      <SearchableSelect
-                        value={editCity}
-                        options={availableCities}
-                        onChange={(city) => setEditCity(city)}
-                        placeholder="Select city"
-                      />
-                    ) : (
-                      <input
-                        type="text"
-                        value={editCity}
-                        onChange={(e) => setEditCity(e.target.value)}
-                        placeholder="e.g. Bangalore"
-                        className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36]"
-                      />
-                    )}
+                    <label className="block font-semibold text-neutral-800 mb-1">City</label>
+                    <SearchableSelect
+                      options={availableCities}
+                      value={editCity}
+                      onChange={(city) => setEditCity(city)}
+                      placeholder="Select City"
+                      disabled={!editStateCode}
+                    />
                   </div>
-
                   <div>
-                    <label className="block text-xs font-semibold text-[#24211F] mb-1">
-                      {editCountryCode ? getPostalLabel(editCountryCode) : 'Postal Code'}
-                    </label>
+                    <label className="block font-semibold text-neutral-800 mb-1">Postal Code</label>
                     <input
                       type="text"
                       value={editPostalCode}
                       onChange={(e) => setEditPostalCode(e.target.value)}
-                      placeholder="e.g. 560068"
-                      className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36]"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#24211F] mb-1">Locality / Sector</label>
-                    <input
-                      type="text"
-                      value={editLocality}
-                      onChange={(e) => setEditLocality(e.target.value)}
-                      placeholder="e.g. Koramangala 4th Block"
-                      className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-[#24211F] mb-1">Street Address</label>
-                    <input
-                      type="text"
-                      value={editStreetAddress}
-                      onChange={(e) => setEditStreetAddress(e.target.value)}
-                      placeholder="e.g. Plot No. 42, 7th Cross Road"
-                      className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36]"
+                      placeholder="e.g. 411045"
+                      className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-neutral-900 text-xs font-mono focus:outline-none focus:border-neutral-900"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-[#E5DDD5]">
+              <div className="flex items-center justify-end gap-2 pt-4 border-t border-neutral-200">
                 <button
                   type="button"
                   onClick={handleCloseEditOverview}
-                  className="px-4 py-2 text-xs font-medium text-[#716A64] hover:bg-[#F6F3EE] rounded-xl transition-colors cursor-pointer"
+                  className="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded-lg cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-neutral-900 hover:bg-black rounded-lg shadow-xs cursor-pointer"
                 >
-                  Save Changes
+                  Save Overview
                 </button>
               </div>
             </form>
@@ -673,18 +647,14 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
         </div>
       )}
 
-      {/* Discard Warning for Overview */}
+      {/* Discard Confirmation Modal */}
       <ConfirmModal
         isOpen={showOverviewDiscardConfirm}
         title="Discard Unsaved Changes?"
-        message="You have modified project overview details that have not been saved. Are you sure you want to discard your changes?"
+        message="You have unsaved edits in this overview form. Discarding will revert to current record."
         confirmText="Discard Changes"
-        cancelText="Keep Editing"
         variant="warning"
-        onConfirm={() => {
-          setShowOverviewDiscardConfirm(false)
-          setShowEditOverviewModal(false)
-        }}
+        onConfirm={handleConfirmDiscardOverview}
         onCancel={() => setShowOverviewDiscardConfirm(false)}
       />
     </div>

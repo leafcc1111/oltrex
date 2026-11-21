@@ -143,6 +143,8 @@ export interface Milestone {
   phase: string
   status: 'Completed' | 'In Progress' | 'Upcoming'
   targetDate: string
+  actualCompletionDate?: string
+  progressPercent?: number
   notes?: string
 }
 
@@ -154,7 +156,29 @@ export interface TeamMember {
   email: string
   phone: string
   status: 'Active' | 'Consulting'
+  category?: 'professional' | 'contractor' | 'labour'
+  dailyWageRate?: number
+  trade?: string
+  notes?: string
 }
+
+export interface LabourPayment {
+  id: string
+  projectId: string
+  teamMemberId: string
+  teamMemberName: string
+  amount: number
+  paymentDate: string
+  periodStart?: string
+  periodEnd?: string
+  daysWorked?: number
+  paymentStatus: 'Paid' | 'Pending' | 'Approved'
+  paymentMethod: string
+  referenceNotes?: string
+  createdAt?: string
+}
+
+export type ProjectVisibility = 'draft' | 'published' | 'archived'
 
 export interface Project {
   id: string
@@ -177,6 +201,11 @@ export interface Project {
   updatedAt: string
   targetCompletionDate?: string
   isSampleData?: boolean
+  visibility?: ProjectVisibility
+  publishedAt?: string
+  awardedContractorId?: string
+  awardedContractorName?: string
+  ownerId?: string
 
   // Legacy fallback fields for backwards compatibility with prior prototypes
   referenceCode?: string

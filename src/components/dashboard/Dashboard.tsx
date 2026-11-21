@@ -8,7 +8,7 @@ import {
   MapPin,
   Trash2,
   LayoutGrid,
-  List
+  List,
 } from 'lucide-react'
 import type { Project, ProjectStatus } from '../../types/project'
 import { formatAddress, formatCurrencyAmount } from '../../data/addressHelper'
@@ -65,109 +65,109 @@ export const Dashboard: FC<DashboardProps> = ({
   const getStatusBadge = (status: ProjectStatus) => {
     switch (status) {
       case 'In Planning':
-        return 'bg-[#F6F3EE] text-[#716A64] border-[#E5DDD5]'
+        return 'bg-neutral-100 text-neutral-700 border-neutral-200'
       case 'Permitting':
-        return 'bg-amber-50 text-amber-800 border-amber-200'
+        return 'bg-neutral-200 text-neutral-800 border-neutral-300'
       case 'Under Construction':
-        return 'bg-[#F6E7DF] text-[#C65D36] border-[#F6E7DF]'
+        return 'bg-neutral-900 text-white border-neutral-900'
       case 'Completed':
-        return 'bg-[#F6F3EE] text-[#24211F] border-[#E5DDD5]'
+        return 'bg-white text-neutral-900 border-neutral-300'
       default:
-        return 'bg-[#F6F3EE] text-[#24211F] border-[#E5DDD5]'
+        return 'bg-neutral-100 text-neutral-700 border-neutral-200'
     }
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-9">
-      {/* Top Banner */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 pb-6 border-b border-[#E5DDD5]">
+    <div className="space-y-8 animate-in fade-in duration-150">
+      {/* 1. Header Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 pb-6 border-b border-neutral-200">
         <div>
-          <span className="text-[13px] uppercase tracking-wider font-bold text-[#C65D36] block mb-1.5">
-            Architecture & Capital Construction
+          <span className="text-[10px] uppercase tracking-wider font-bold text-neutral-400 block mb-1">
+            Registry &amp; Portfolio
           </span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#24211F]">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900">
             Projects Portfolio
           </h1>
-          <p className="text-[15px] text-[#716A64] mt-2 max-w-2xl leading-relaxed">
-            Centralized spatial planning, site parameters, floor-by-floor specifications and capital allocation ledger.
+          <p className="text-sm text-neutral-500 mt-1 max-w-xl leading-relaxed">
+            Centralized spatial planning, site parameters, floor-by-floor specifications, and capital allocation ledger.
           </p>
         </div>
 
         <button
           type="button"
           onClick={onCreateProject}
-          className="inline-flex items-center justify-center gap-2.5 px-5 py-3 text-[15px] font-semibold text-white bg-[#C65D36] hover:bg-[#A94A2B] active:bg-[#8F3E22] rounded-xl transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-neutral-900 hover:bg-black rounded-xl transition-all shadow-xs cursor-pointer shrink-0"
         >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span>Create Project</span>
+          <Plus className="w-4 h-4" />
+          <span>New Project</span>
         </button>
       </div>
 
-      {/* KPI Stats Bar (Derived from actual saved project records) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="bg-white p-6 rounded-2xl border border-[#E5DDD5] shadow-[0_2px_8px_rgba(36,33,31,0.03)] hover:border-[#C65D36]/40 transition-colors duration-200">
-          <span className="text-[12px] uppercase tracking-wider font-bold text-[#716A64] block">Total Projects</span>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-3xl sm:text-4xl font-extrabold text-[#24211F] tracking-tight">{stats.total}</span>
-            <span className="text-[13px] text-[#716A64] font-medium">In Registry</span>
+      {/* 2. Structured Metric Summary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white p-5 rounded-2xl border border-neutral-200">
+          <span className="text-[10px] uppercase tracking-wider font-bold text-neutral-400 block">Total Projects</span>
+          <div className="mt-2 flex items-baseline justify-between">
+            <span className="text-2xl sm:text-3xl font-extrabold text-neutral-900 font-mono">{stats.total}</span>
+            <span className="text-xs text-neutral-500">In Registry</span>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl border border-[#E5DDD5] shadow-[0_2px_8px_rgba(36,33,31,0.03)] hover:border-[#C65D36]/40 transition-colors duration-200">
-          <span className="text-[12px] uppercase tracking-wider font-bold text-[#716A64] block">Active Sites</span>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-3xl sm:text-4xl font-extrabold text-[#24211F] tracking-tight">{stats.active}</span>
-            <span className="text-[12px] text-[#C65D36] bg-[#F6E7DF] px-2.5 py-1 rounded-full font-bold">
+        <div className="bg-white p-5 rounded-2xl border border-neutral-200">
+          <span className="text-[10px] uppercase tracking-wider font-bold text-neutral-400 block">Active Sites</span>
+          <div className="mt-2 flex items-baseline justify-between">
+            <span className="text-2xl sm:text-3xl font-extrabold text-neutral-900 font-mono">{stats.active}</span>
+            <span className="text-[11px] text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded-md font-semibold border border-neutral-200">
               Live Build
             </span>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl border border-[#E5DDD5] shadow-[0_2px_8px_rgba(36,33,31,0.03)] hover:border-[#C65D36]/40 transition-colors duration-200">
-          <span className="text-[12px] uppercase tracking-wider font-bold text-[#716A64] block">Portfolio Target Budget</span>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-2xl sm:text-3xl font-extrabold text-[#24211F] tracking-tight truncate">
+        <div className="bg-white p-5 rounded-2xl border border-neutral-200">
+          <span className="text-[10px] uppercase tracking-wider font-bold text-neutral-400 block">Target Budget</span>
+          <div className="mt-2 flex items-baseline justify-between">
+            <span className="text-xl sm:text-2xl font-extrabold text-neutral-900 font-mono truncate">
               {formatCurrencyAmount(stats.totalBudget, 'INR')}
             </span>
-            <span className="text-[13px] text-[#716A64] font-medium shrink-0 ml-2">Total Volume</span>
+            <span className="text-xs text-neutral-500 shrink-0 ml-1">Volume</span>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl border border-[#E5DDD5] shadow-[0_2px_8px_rgba(36,33,31,0.03)] hover:border-[#C65D36]/40 transition-colors duration-200">
-          <span className="text-[12px] uppercase tracking-wider font-bold text-[#716A64] block">Avg. Plot Footprint</span>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-3xl sm:text-4xl font-extrabold text-[#24211F] tracking-tight">{stats.avgPlot.toLocaleString()}</span>
-            <span className="text-[13px] text-[#716A64] font-medium">sq. ft.</span>
+        <div className="bg-white p-5 rounded-2xl border border-neutral-200">
+          <span className="text-[10px] uppercase tracking-wider font-bold text-neutral-400 block">Avg. Plot Area</span>
+          <div className="mt-2 flex items-baseline justify-between">
+            <span className="text-2xl sm:text-3xl font-extrabold text-neutral-900 font-mono">{stats.avgPlot.toLocaleString()}</span>
+            <span className="text-xs text-neutral-500">sq. ft.</span>
           </div>
         </div>
       </div>
 
-      {/* Toolbar: Search, Filters, View Modes */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-2">
+      {/* 3. Toolbar: Search, Status Filters & View Mode */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
         {/* Search */}
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[#716A64]" />
+        <div className="relative flex-1 max-w-sm">
+          <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search projects, clients, or locations..."
-            className="w-full pl-11 pr-4 py-2.5 bg-white text-[14px] text-[#24211F] placeholder-[#716A64]/70 border border-[#E5DDD5] rounded-xl focus:outline-none focus:border-[#C65D36] focus:ring-2 focus:ring-[#C65D36]/15 transition-all duration-200 shadow-xs"
+            className="w-full pl-9 pr-3 py-2 bg-white text-xs text-neutral-900 placeholder-neutral-400 border border-neutral-200 rounded-xl focus:outline-none focus:border-neutral-900 transition-colors shadow-2xs"
           />
         </div>
 
         {/* Status Filter & View Toggle */}
-        <div className="flex items-center gap-3 overflow-x-auto pb-1 sm:pb-0">
-          <div className="inline-flex p-1 bg-[#E5DDD5]/50 rounded-xl border border-[#E5DDD5] text-[13px] font-medium">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+          <div className="inline-flex p-1 bg-neutral-100 rounded-xl border border-neutral-200 text-xs font-medium">
             {statusOptions.map((st) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => setSelectedStatus(st)}
-                className={`px-3.5 py-1.5 rounded-lg transition-all duration-180 cursor-pointer font-medium ${
+                className={`px-3 py-1 rounded-lg transition-colors cursor-pointer text-xs ${
                   selectedStatus === st
-                    ? 'bg-[#24211F] text-white font-semibold shadow-xs'
-                    : 'text-[#716A64] hover:text-[#24211F] hover:bg-white/50'
+                    ? 'bg-neutral-900 text-white font-semibold shadow-xs'
+                    : 'text-neutral-600 hover:text-neutral-900'
                 }`}
               >
                 {st}
@@ -175,40 +175,40 @@ export const Dashboard: FC<DashboardProps> = ({
             ))}
           </div>
 
-          <div className="hidden sm:inline-flex p-1 bg-[#E5DDD5]/50 rounded-xl border border-[#E5DDD5]">
+          <div className="hidden sm:inline-flex p-1 bg-neutral-100 rounded-xl border border-neutral-200">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
               aria-label="Grid view"
-              className={`p-2 rounded-lg transition-colors cursor-pointer ${
-                viewMode === 'grid' ? 'bg-[#24211F] text-white shadow-xs' : 'text-[#716A64] hover:text-[#24211F]'
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                viewMode === 'grid' ? 'bg-neutral-900 text-white shadow-xs' : 'text-neutral-500 hover:text-neutral-900'
               }`}
             >
-              <LayoutGrid className="w-4 h-4" />
+              <LayoutGrid className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode('table')}
               aria-label="Table view"
-              className={`p-2 rounded-lg transition-colors cursor-pointer ${
-                viewMode === 'table' ? 'bg-[#24211F] text-white shadow-xs' : 'text-[#716A64] hover:text-[#24211F]'
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                viewMode === 'table' ? 'bg-neutral-900 text-white shadow-xs' : 'text-neutral-500 hover:text-neutral-900'
               }`}
             >
-              <List className="w-4 h-4" />
+              <List className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Projects Display */}
+      {/* 4. Projects Display: Grid or Dense Table */}
       {filteredProjects.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#E5DDD5] p-16 text-center max-w-lg mx-auto my-10 shadow-sm">
-          <SlidersHorizontal className="w-10 h-10 mx-auto text-[#C65D36] mb-4" />
-          <h3 className="text-xl font-bold text-[#24211F]">No projects found</h3>
-          <p className="text-[14px] text-[#716A64] mt-2 mb-6 leading-relaxed">
-            No projects matched your search criteria. Try modifying your filters or create a new project.
+        <div className="bg-neutral-50/50 rounded-2xl border border-dashed border-neutral-200 p-12 text-center max-w-md mx-auto my-6">
+          <SlidersHorizontal className="w-8 h-8 mx-auto text-neutral-400 mb-3" />
+          <h3 className="text-base font-bold text-neutral-900">No projects found</h3>
+          <p className="text-xs text-neutral-500 mt-1 mb-5 leading-relaxed">
+            No projects matched your criteria. Try adjusting filters or create a new project.
           </p>
-          <div className="flex items-center justify-center gap-3">
+          <div className="flex items-center justify-center gap-2">
             {(searchQuery || selectedStatus !== 'All') && (
               <button
                 type="button"
@@ -216,7 +216,7 @@ export const Dashboard: FC<DashboardProps> = ({
                   setSearchQuery('')
                   setSelectedStatus('All')
                 }}
-                className="px-4 py-2.5 text-[14px] font-semibold text-[#24211F] bg-[#F6F3EE] hover:bg-[#E5DDD5] rounded-xl transition-colors border border-[#E5DDD5]"
+                className="px-3.5 py-2 text-xs font-medium text-neutral-800 bg-white hover:bg-neutral-100 rounded-xl border border-neutral-200 cursor-pointer"
               >
                 Reset Filters
               </button>
@@ -224,16 +224,16 @@ export const Dashboard: FC<DashboardProps> = ({
             <button
               type="button"
               onClick={onCreateProject}
-              className="px-5 py-2.5 text-[14px] font-semibold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-sm"
+              className="px-4 py-2 text-xs font-semibold text-white bg-neutral-900 hover:bg-black rounded-xl transition-colors cursor-pointer"
             >
               Create Project
             </button>
           </div>
         </div>
       ) : viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredProjects.map((project) => {
-            const locStr = formatAddress(project.address) || project.location || 'Location specified on record'
+            const locStr = formatAddress(project.address) || project.location || 'Location on record'
             const targetBudget = project.targetBudget || project.budget || 0
             const actualSpent = (project.budgetLineItems || []).reduce((acc, i) => acc + (i.actualExpense || 0), 0)
             const spentPercent = targetBudget > 0 ? Math.min(100, Math.round((actualSpent / targetBudget) * 100)) : 0
@@ -243,13 +243,13 @@ export const Dashboard: FC<DashboardProps> = ({
             return (
               <div
                 key={project.id}
-                className="group bg-white rounded-2xl border border-[#E5DDD5] hover:border-[#C65D36] transition-all duration-200 p-7 flex flex-col justify-between shadow-[0_2px_8px_rgba(36,33,31,0.03)] hover:shadow-md"
+                className="group bg-white rounded-2xl border border-neutral-200 hover:border-neutral-400 transition-all p-6 flex flex-col justify-between shadow-2xs hover:shadow-xs space-y-4"
               >
                 <div>
                   {/* Top Status & Sample Tag */}
-                  <div className="flex items-start justify-between gap-2 mb-4">
+                  <div className="flex items-start justify-between gap-2 mb-3">
                     <span
-                      className={`text-[12px] px-3 py-1 rounded-full font-bold border ${getStatusBadge(
+                      className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider border ${getStatusBadge(
                         project.status
                       )}`}
                     >
@@ -257,8 +257,8 @@ export const Dashboard: FC<DashboardProps> = ({
                     </span>
 
                     {project.isSampleData && (
-                      <span className="text-[12px] font-semibold px-2.5 py-0.5 rounded-full bg-[#F6F3EE] text-[#716A64] border border-[#E5DDD5]">
-                        Sample Record
+                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-500 border border-neutral-200 font-mono">
+                        Demo
                       </span>
                     )}
                   </div>
@@ -266,58 +266,58 @@ export const Dashboard: FC<DashboardProps> = ({
                   {/* Title & Location */}
                   <h3
                     onClick={() => onSelectProject(project.id)}
-                    className="text-xl font-bold text-[#24211F] group-hover:text-[#C65D36] cursor-pointer transition-colors duration-200 line-clamp-1"
+                    className="text-lg font-bold text-neutral-900 group-hover:underline cursor-pointer transition-colors line-clamp-1"
                   >
                     {project.name}
                   </h3>
 
-                  <div className="flex items-center gap-1.5 text-[14px] text-[#716A64] mt-1.5 mb-4 font-medium">
-                    <MapPin className="w-4 h-4 text-[#C65D36] shrink-0" />
+                  <div className="flex items-center gap-1.5 text-xs text-neutral-500 mt-1 mb-3 font-medium">
+                    <MapPin className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
                     <span className="truncate">{locStr}</span>
                   </div>
 
                   {/* Description snippet */}
-                  <p className="text-[14px] text-[#716A64] line-clamp-2 leading-relaxed mb-5">
+                  <p className="text-xs text-neutral-500 line-clamp-2 leading-relaxed mb-4">
                     {project.description}
                   </p>
 
                   {/* Specs Grid */}
-                  <div className="grid grid-cols-2 gap-3.5 py-4 border-y border-[#E5DDD5]/70 mb-5 text-[14px]">
+                  <div className="grid grid-cols-2 gap-2.5 py-3 border-y border-neutral-100 mb-4 text-xs">
                     <div>
-                      <span className="text-[#716A64] block text-[12px] uppercase tracking-wider font-bold">House Typology</span>
-                      <span className="font-semibold text-[#24211F] truncate block mt-1">
-                        {project.houseType}
+                      <span className="text-neutral-400 block text-[10px] uppercase tracking-wider font-bold">House Typology</span>
+                      <span className="font-semibold text-neutral-800 truncate block mt-0.5">
+                        {project.houseType || 'Custom Residence'}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[#716A64] block text-[12px] uppercase tracking-wider font-bold">Building Levels</span>
-                      <span className="font-semibold text-[#24211F] block mt-1">
+                      <span className="text-neutral-400 block text-[10px] uppercase tracking-wider font-bold">Levels</span>
+                      <span className="font-semibold text-neutral-800 block mt-0.5">
                         {floorsCount > 0 ? `${floorsCount} Levels` : project.floors || '1 Level'}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[#716A64] block text-[12px] uppercase tracking-wider font-bold">Plot Footprint</span>
-                      <span className="font-semibold text-[#24211F] block mt-1 font-mono">
+                      <span className="text-neutral-400 block text-[10px] uppercase tracking-wider font-bold">Plot Footprint</span>
+                      <span className="font-semibold text-neutral-800 block mt-0.5 font-mono">
                         {(project.plotDetails.area || project.plotDetails.areaSqFt || 0).toLocaleString()} {project.plotDetails.unit || 'sq. ft.'}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[#716A64] block text-[12px] uppercase tracking-wider font-bold">Target Budget</span>
-                      <span className="font-bold text-[#24211F] block mt-1">
+                      <span className="text-neutral-400 block text-[10px] uppercase tracking-wider font-bold">Target Budget</span>
+                      <span className="font-bold text-neutral-900 block mt-0.5 font-mono">
                         {formatCurrencyAmount(targetBudget, currency)}
                       </span>
                     </div>
                   </div>
 
                   {/* Budget Spent Progress */}
-                  <div className="space-y-2 mb-5">
-                    <div className="flex items-center justify-between text-[13px] text-[#716A64] font-medium">
+                  <div className="space-y-1.5 mb-2">
+                    <div className="flex items-center justify-between text-[11px] text-neutral-500 font-medium">
                       <span>Capital Disbursed</span>
-                      <span className="font-mono text-[#24211F] font-bold">{spentPercent}%</span>
+                      <span className="font-mono text-neutral-900 font-bold">{spentPercent}%</span>
                     </div>
-                    <div className="w-full bg-[#F6F3EE] border border-[#E5DDD5] h-2 rounded-full overflow-hidden">
+                    <div className="w-full bg-neutral-100 border border-neutral-200 h-1.5 rounded-full overflow-hidden">
                       <div
-                        className="bg-[#C65D36] h-full rounded-full transition-all duration-300"
+                        className="bg-neutral-900 h-full rounded-full transition-all duration-300"
                         style={{ width: `${spentPercent}%` }}
                       />
                     </div>
@@ -325,23 +325,23 @@ export const Dashboard: FC<DashboardProps> = ({
                 </div>
 
                 {/* Footer Buttons */}
-                <div className="pt-3 flex items-center justify-between border-t border-[#E5DDD5]/60">
+                <div className="pt-3 flex items-center justify-between border-t border-neutral-100">
                   <button
                     type="button"
                     onClick={() => onSelectProject(project.id)}
-                    className="inline-flex items-center gap-2 text-[14px] font-bold text-[#C65D36] hover:text-[#A94A2B] transition-colors py-1 group/btn cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-900 hover:text-black transition-colors cursor-pointer"
                   >
                     <span>Open Workspace</span>
-                    <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setProjectToDelete(project.id)}
                     title="Delete Project"
-                    className="p-2 text-[#716A64] hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                    className="p-1.5 text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 rounded-lg transition-colors cursor-pointer"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
@@ -349,75 +349,72 @@ export const Dashboard: FC<DashboardProps> = ({
           })}
         </div>
       ) : (
-        /* Table View */
-        <div className="bg-white rounded-2xl border border-[#E5DDD5] overflow-hidden shadow-[0_2px_8px_rgba(36,33,31,0.03)]">
+        /* Dense Data Table (Ellipsus Table View) */
+        <div className="bg-white rounded-2xl border border-neutral-200 overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-[14px]">
-              <thead className="bg-[#F6F3EE] border-b border-[#E5DDD5] font-bold text-[#716A64] text-[13px] uppercase tracking-wider">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-neutral-50 text-neutral-500 border-b border-neutral-200 font-semibold">
                 <tr>
-                  <th className="py-4 px-5">Project & Homeowner</th>
-                  <th className="py-4 px-5">Location</th>
-                  <th className="py-4 px-5">House Typology & Levels</th>
-                  <th className="py-4 px-5">Plot Area</th>
-                  <th className="py-4 px-5">Target Budget</th>
-                  <th className="py-4 px-5">Status</th>
-                  <th className="py-4 px-5 text-right">Actions</th>
+                  <th className="py-3 px-4">Project Name</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4">Location</th>
+                  <th className="py-3 px-4">Typology</th>
+                  <th className="py-3 px-4 text-right">Plot Area</th>
+                  <th className="py-3 px-4 text-right">Target Budget</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5DDD5]/70">
-                {filteredProjects.map((project) => {
-                  const locStr = formatAddress(project.address) || project.location || 'On record'
-                  const targetBudget = project.targetBudget || project.budget || 0
-                  const currency = project.currency || { code: 'INR', symbol: '₹', name: 'Indian Rupee (INR)' }
-                  const floorsCount = (project.floorsConfig || []).length
-
+              <tbody className="divide-y divide-neutral-100 text-neutral-900">
+                {filteredProjects.map((p) => {
+                  const locStr = formatAddress(p.address) || p.location || 'Location on record'
                   return (
                     <tr
-                      key={project.id}
-                      className="hover:bg-[#F6E7DF]/20 transition-colors group cursor-pointer"
-                      onClick={() => onSelectProject(project.id)}
+                      key={p.id}
+                      onClick={() => onSelectProject(p.id)}
+                      className="hover:bg-neutral-50/70 transition-colors cursor-pointer"
                     >
-                      <td className="py-4 px-5">
-                        <div className="font-bold text-[#24211F] group-hover:text-[#C65D36] text-[15px]">
-                          {project.name}
-                        </div>
-                        <div className="text-[13px] text-[#716A64] mt-0.5">{project.clientName}</div>
+                      <td className="py-3 px-4 font-semibold text-neutral-900">
+                        {p.name}
+                        {p.isSampleData && (
+                          <span className="ml-2 text-[10px] font-mono px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-500 border border-neutral-200">
+                            Demo
+                          </span>
+                        )}
                       </td>
-                      <td className="py-4 px-5 text-[#716A64] text-[14px] max-w-xs truncate">{locStr}</td>
-                      <td className="py-4 px-5 text-[14px]">
-                        <span className="font-semibold text-[#24211F]">{project.houseType}</span>
-                        <div className="text-[13px] text-[#716A64]">{floorsCount} Levels</div>
-                      </td>
-                      <td className="py-4 px-5 text-[14px] font-semibold text-[#24211F] font-mono">
-                        {(project.plotDetails.area || project.plotDetails.areaSqFt || 0).toLocaleString()} {project.plotDetails.unit || 'sq. ft.'}
-                      </td>
-                      <td className="py-4 px-5 text-[14px] font-bold text-[#24211F]">
-                        {formatCurrencyAmount(targetBudget, currency)}
-                      </td>
-                      <td className="py-4 px-5">
+                      <td className="py-3 px-4">
                         <span
-                          className={`text-[12px] px-3 py-1 rounded-full font-bold border ${getStatusBadge(
-                            project.status
+                          className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider border ${getStatusBadge(
+                            p.status
                           )}`}
                         >
-                          {project.status}
+                          {p.status}
                         </span>
                       </td>
-                      <td className="py-4 px-5 text-right">
-                        <div className="inline-flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-3 px-4 text-neutral-500 max-w-xs truncate">{locStr}</td>
+                      <td className="py-3 px-4 text-neutral-700">{p.houseType || 'Residence'}</td>
+                      <td className="py-3 px-4 text-right font-mono text-neutral-700">
+                        {(p.plotDetails?.area || p.plotAreaSqFt || 0).toLocaleString()} sq. ft.
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono font-bold text-neutral-900">
+                        {formatCurrencyAmount(p.targetBudget || 0, p.currency || 'INR')}
+                      </td>
+                      <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-2">
                           <button
                             type="button"
-                            onClick={() => onSelectProject(project.id)}
-                            className="px-3.5 py-1.5 text-[13px] font-bold text-[#C65D36] hover:bg-[#F6E7DF] rounded-lg border border-[#F6E7DF] transition-colors cursor-pointer"
+                            onClick={() => onSelectProject(p.id)}
+                            className="p-1 text-neutral-600 hover:text-black"
+                            title="Open Project"
                           >
-                            Workspace
+                            <ArrowRight className="w-3.5 h-3.5" />
                           </button>
                           <button
                             type="button"
-                            onClick={() => setProjectToDelete(project.id)}
-                            className="p-1.5 text-[#716A64] hover:text-red-600 rounded-lg transition-colors cursor-pointer"
+                            onClick={() => setProjectToDelete(p.id)}
+                            className="p-1 text-neutral-400 hover:text-neutral-900"
+                            title="Delete Project"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </td>
@@ -432,17 +429,25 @@ export const Dashboard: FC<DashboardProps> = ({
 
       {/* Delete Confirmation Modal */}
       {projectToDelete && (
-        <div className="fixed inset-0 z-50 bg-[#24211F]/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-[#E5DDD5] p-7 max-w-md w-full shadow-2xl space-y-4">
-            <h4 className="text-xl font-bold text-[#24211F]">Confirm Deletion</h4>
-            <p className="text-[14px] text-[#716A64] leading-relaxed">
-              Are you sure you want to delete this project? This will permanently remove its workspace, budget ledger, and site records from your local browser storage.
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150"
+          onClick={() => setProjectToDelete(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl border border-neutral-200 max-w-md w-full p-6 shadow-xl my-8 space-y-4"
+          >
+            <h3 className="text-lg font-bold text-neutral-900">Delete Project</h3>
+            <p className="text-xs text-neutral-600 leading-relaxed">
+              Are you sure you want to delete this project? All associated architectural specifications, milestones, and planning documents will be removed.
             </p>
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E5DDD5]">
+            <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setProjectToDelete(null)}
-                className="px-4 py-2 text-[14px] font-semibold text-[#716A64] hover:bg-[#F6F3EE] rounded-xl transition-colors cursor-pointer"
+                className="px-3.5 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-100 rounded-xl cursor-pointer"
               >
                 Cancel
               </button>
@@ -454,9 +459,9 @@ export const Dashboard: FC<DashboardProps> = ({
                     setProjectToDelete(null)
                   }
                 }}
-                className="px-5 py-2 text-[14px] font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors shadow-sm cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-white bg-neutral-900 hover:bg-black rounded-xl cursor-pointer"
               >
-                Delete Project
+                Confirm Delete
               </button>
             </div>
           </div>
