@@ -437,11 +437,11 @@ export const OverviewTab: FC<OverviewTabProps> = ({
 
             <button
               type="button"
-              onClick={() => onNavigateTab('budget')}
-              className="w-full mt-4 py-2.5 text-xs sm:text-[13px] font-bold text-[#C65D36] bg-[#F6E7DF] hover:bg-[#C65D36] hover:text-white rounded-xl border border-[#F6E7DF] transition-all flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+              disabled
+              aria-disabled="true"
+              className="w-full mt-4 py-2.5 text-xs font-semibold text-neutral-400 bg-neutral-100 rounded-xl border border-neutral-200 flex items-center justify-center gap-1.5 cursor-not-allowed select-none"
             >
-              <span>Manage Dedicated Budget</span>
-              <ArrowUpRight className="w-4 h-4" />
+              <span>Manage Dedicated Budget — Coming Soon</span>
             </button>
           </div>
 

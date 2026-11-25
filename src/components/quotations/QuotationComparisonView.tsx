@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import type { FC } from 'react'
 import {
   FileSpreadsheet,
@@ -7,8 +7,6 @@ import {
   AlertCircle,
   ChevronDown,
   ChevronUp,
-  Globe,
-  Lock,
 } from 'lucide-react'
 import type { Project } from '../../types/project'
 import type { Quotation } from '../../types/quotation'
@@ -17,7 +15,9 @@ import {
   acceptQuotation,
   rejectQuotation,
 } from '../../services/quotationStorage'
-import { setProjectVisibility, awardProjectContract } from '../../services/projectStorageSync'
+import { awardProjectContract } from '../../services/projectStorageSync'
+import { isDemoMode } from '../../services/demoMode'
+import { useAuth } from '../../context/useAuth'
 import { formatCurrencyAmount } from '../../data/addressHelper'
 import { ConfirmModal } from '../common/ConfirmModal'
 import { useModalScrollLock } from '../../utils/modalScrollLock'
@@ -35,37 +35,44 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
   const [isLoading, setIsLoading] = useState(true)
   const [expandedQuoteId, setExpandedQuoteId] = useState<string | null>(null)
 
-  // Modals
+  // Modals & Errors
   const [quoteToAccept, setQuoteToAccept] = useState<Quotation | null>(null)
   const [quoteToReject, setQuoteToReject] = useState<Quotation | null>(null)
   const [rejectionReason, setRejectionReason] = useState('')
+  const [actionError, setActionError] = useState<string | null>(null)
 
   useModalScrollLock(quoteToAccept !== null || quoteToReject !== null)
+
+  const { user } = useAuth()
+  const loadSeqRef = useRef(0)
 
   const isPublished = project.visibility === 'published'
   const isAwarded = Boolean(project.awardedContractorId)
 
   const loadQuotations = useCallback(async () => {
+    const requestId = ++loadSeqRef.current
     setIsLoading(true)
-    const data = await getQuotationsForProject(project.id)
-    setQuotations(data)
-    setIsLoading(false)
-  }, [project.id])
+    try {
+      const data = await getQuotationsForProject(project.id, user?.id)
+      if (requestId !== loadSeqRef.current) return
+      setQuotations(data)
+    } catch (err) {
+      if (requestId !== loadSeqRef.current) return
+      setActionError(err instanceof Error ? err.message : 'Failed to load quotations.')
+    } finally {
+      if (requestId === loadSeqRef.current) {
+        setIsLoading(false)
+      }
+    }
+  }, [project.id, user?.id])
 
   useEffect(() => {
     void loadQuotations()
   }, [loadQuotations])
 
-  const handleTogglePublish = async () => {
-    const nextVis = isPublished ? 'draft' : 'published'
-    const updated = await setProjectVisibility(project.id, nextVis)
-    if (updated) {
-      onUpdateProject(updated)
-    }
-  }
-
   const handleConfirmAccept = async () => {
-    if (!quoteToAccept) return
+    if (isDemoMode || !quoteToAccept) return
+    setActionError(null)
 
     try {
       const result = await acceptQuotation(quoteToAccept.id, project.id)
@@ -80,16 +87,23 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
         }
       }
       await loadQuotations()
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'Failed to accept quotation and award contract.'
+      )
     } finally {
       setQuoteToAccept(null)
     }
   }
 
   const handleConfirmReject = async () => {
-    if (!quoteToReject) return
+    if (isDemoMode || !quoteToReject) return
+    setActionError(null)
     try {
-      await rejectQuotation(quoteToReject.id, rejectionReason)
+      await rejectQuotation(quoteToReject.id, rejectionReason, project.id)
       await loadQuotations()
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to reject quotation.')
     } finally {
       setQuoteToReject(null)
       setRejectionReason('')
@@ -100,6 +114,21 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
 
   return (
     <div className="space-y-6">
+      {actionError && (
+        <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+            <span>{actionError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            className="text-red-700 font-semibold hover:underline cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       {/* Marketplace Publishing & Award Status Banner */}
       <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-neutral-200">
@@ -125,32 +154,8 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
               Contractor Quotations & Proposals
             </h2>
             <p className="text-xs text-neutral-500 mt-1 max-w-xl leading-relaxed">
-              Compare itemized bids from verified civil contractors, inspect unit rates for framing and finishes, and award single-winner contracts.
+              Compare itemized bids from verified civil contractors and inspect unit rates for framing and finishes.
             </p>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleTogglePublish}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                isPublished
-                  ? 'bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-200'
-                  : 'bg-neutral-900 hover:bg-black text-white'
-              }`}
-            >
-              {isPublished ? (
-                <>
-                  <Lock className="w-3.5 h-3.5 text-neutral-500" />
-                  <span>Unpublish Brief</span>
-                </>
-              ) : (
-                <>
-                  <Globe className="w-3.5 h-3.5" />
-                  <span>Publish to Marketplace</span>
-                </>
-              )}
-            </button>
           </div>
         </div>
 
@@ -200,19 +205,9 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
             <FileSpreadsheet className="w-5 h-5" />
           </div>
           <h3 className="text-sm font-semibold text-neutral-900 mb-1">No Quotations Received Yet</h3>
-          <p className="text-xs text-neutral-500 max-w-sm mx-auto mb-4 leading-relaxed">
+          <p className="text-xs text-neutral-500 max-w-sm mx-auto leading-relaxed">
             When contractors discover your published brief in the directory, their itemized bids will appear here for side-by-side evaluation.
           </p>
-          {!isPublished && (
-            <button
-              type="button"
-              onClick={handleTogglePublish}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-neutral-900 text-white rounded-lg text-xs font-semibold cursor-pointer"
-            >
-              <Globe className="w-3.5 h-3.5" />
-              <span>Publish Brief to Marketplace</span>
-            </button>
-          )}
         </div>
       ) : (
         <div className="space-y-4">
@@ -351,27 +346,38 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
                       )}
                     </button>
 
-                    {/* Action Buttons for Homeowner */}
-                    {!isAwarded && q.status === 'submitted' && (
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setQuoteToReject(q)}
-                          className="px-3 py-1.5 border border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 text-neutral-600 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-                        >
-                          Decline Bid
-                        </button>
+                    {/* Contact Contractor Placeholder + Action Buttons */}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled
+                        aria-disabled="true"
+                        className="px-3 py-1.5 bg-neutral-100 text-neutral-400 border border-neutral-200 rounded-lg text-xs font-medium cursor-not-allowed select-none"
+                      >
+                        Contact Contractor — Coming Soon
+                      </button>
 
-                        <button
-                          type="button"
-                          onClick={() => setQuoteToAccept(q)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-neutral-900 hover:bg-black text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Award Contract</span>
-                        </button>
-                      </div>
-                    )}
+                      {!isDemoMode && !isAwarded && q.status === 'submitted' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setQuoteToReject(q)}
+                            className="px-3 py-1.5 border border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 text-neutral-600 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+                          >
+                            Decline Bid
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setQuoteToAccept(q)}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-neutral-900 hover:bg-black text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Award Contract</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
 
                   {/* Expanded Itemized Rates Table */}

@@ -4,8 +4,9 @@ import {
   LayoutGrid,
   FolderKanban,
   HardHat,
-  CreditCard,
-  Users,
+  FileText,
+  Clock,
+  Award,
   Settings,
   Plus,
   LogOut,
@@ -13,16 +14,22 @@ import {
   X,
   ArrowRightLeft,
   ChevronDown,
+  Lock,
 } from 'lucide-react'
 import type { UserRole, UserProfile } from '../../types/profile'
+import { UnderDevelopmentModal } from '../common/UnderDevelopmentModal'
 
 export type NavigationTab =
   | 'overview'
   | 'projects'
   | 'contractors'
+  | 'opportunities'
+  | 'quotations'
+  | 'awarded'
+  | 'milestones'
+  | 'profile'
   | 'finance'
   | 'team'
-  | 'profile'
 
 interface AppShellProps {
   currentTab: NavigationTab
@@ -47,6 +54,15 @@ interface AppShellProps {
   onResetDemo?: () => void
   children: ReactNode
   rightPanel?: ReactNode
+}
+
+interface NavItem {
+  id: NavigationTab
+  label: string
+  icon: typeof LayoutGrid
+  count?: number
+  isLocked: boolean
+  lockMessage?: string
 }
 
 export const AppShell: FC<AppShellProps> = ({
@@ -75,27 +91,73 @@ export const AppShell: FC<AppShellProps> = ({
 }) => {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [personaMenuOpen, setPersonaMenuOpen] = useState(false)
+  const [lockedModal, setLockedModal] = useState<{ title: string; message: string } | null>(null)
 
   const isHomeowner = activeRole === 'homeowner'
   const profileDisplayName = activeProfile?.fullName || (isHomeowner ? 'Homeowner' : 'Contractor')
 
-  const navItems: {
-    id: NavigationTab
-    label: string
-    icon: typeof LayoutGrid
-    count?: number
-    underDev?: boolean
-  }[] = [
-    { id: 'overview', label: 'Overview', icon: LayoutGrid },
-    { id: 'projects', label: 'Projects Portfolio', icon: FolderKanban, count: totalProjects },
-    { id: 'contractors', label: 'Contractor Directory', icon: HardHat },
-    { id: 'finance', label: 'Finance', icon: CreditCard, underDev: true },
-    { id: 'team', label: 'Team & Labour', icon: Users, underDev: true },
-    { id: 'profile', label: 'Profile & Settings', icon: Settings },
+  // Exact 6-item navigation list per portal
+  const homeownerNavItems: NavItem[] = [
+    { id: 'overview', label: 'Overview', icon: LayoutGrid, isLocked: false },
+    {
+      id: 'projects',
+      label: 'My Projects',
+      icon: FolderKanban,
+      count: totalProjects,
+      isLocked: false,
+    },
+    { id: 'contractors', label: 'Find Contractors', icon: HardHat, isLocked: false },
+    { id: 'quotations', label: 'Quotations', icon: FileText, isLocked: false },
+    {
+      id: 'milestones',
+      label: 'Milestones & Progress',
+      icon: Clock,
+      isLocked: true,
+      lockMessage:
+        "This section is currently under development. We're working to introduce milestone and construction progress tracking in a future update.",
+    },
+    { id: 'profile', label: 'Profile & Settings', icon: Settings, isLocked: false },
   ]
 
-  const handleNavClick = (tab: NavigationTab) => {
-    onSelectTab(tab)
+  const contractorNavItems: NavItem[] = [
+    { id: 'overview', label: 'Overview', icon: LayoutGrid, isLocked: false },
+    {
+      id: 'opportunities',
+      label: 'Project Opportunities',
+      icon: FolderKanban,
+      isLocked: false,
+    },
+    { id: 'quotations', label: 'My Quotations', icon: FileText, isLocked: false },
+    {
+      id: 'awarded',
+      label: 'Awarded Projects',
+      icon: Award,
+      isLocked: true,
+      lockMessage:
+        "This section is currently under development. Contracted project execution workflows will be available in an upcoming release.",
+    },
+    {
+      id: 'milestones',
+      label: 'Milestones & Work Progress',
+      icon: Clock,
+      isLocked: true,
+      lockMessage:
+        "This section is currently under development. We're working to introduce contractor work progress tracking in a future update.",
+    },
+    { id: 'profile', label: 'Business Profile & Settings', icon: Settings, isLocked: false },
+  ]
+
+  const navItems = isHomeowner ? homeownerNavItems : contractorNavItems
+
+  const handleNavClick = (item: (typeof navItems)[0]) => {
+    if (item.isLocked) {
+      setLockedModal({
+        title: item.label,
+        message: item.lockMessage || 'This section is currently under development.',
+      })
+      return
+    }
+    onSelectTab(item.id)
     setMobileSidebarOpen(false)
   }
 
@@ -116,7 +178,7 @@ export const AppShell: FC<AppShellProps> = ({
               <div className="flex items-center gap-1.5">
                 <span className="font-extrabold tracking-wider text-base text-neutral-900">OLTREX</span>
                 <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 border border-neutral-200">
-                  Studio
+                  {isHomeowner ? 'Homeowner' : 'Contractor'}
                 </span>
               </div>
               <p className="text-[11px] text-neutral-400 font-medium">Architectural Planning</p>
@@ -141,7 +203,7 @@ export const AppShell: FC<AppShellProps> = ({
                   Active Persona
                 </span>
                 <span className="text-xs font-semibold text-neutral-800 truncate block leading-tight">
-                  {isHomeowner ? 'Homeowner Mode' : 'Contractor Mode'}
+                  {isHomeowner ? 'Homeowner Portal' : 'Contractor Portal'}
                 </span>
               </div>
             </div>
@@ -160,7 +222,7 @@ export const AppShell: FC<AppShellProps> = ({
                   isHomeowner ? 'bg-neutral-900 text-white font-semibold' : 'text-neutral-700 hover:bg-neutral-50'
                 }`}
               >
-                <span>Homeowner Mode</span>
+                <span>Homeowner Portal</span>
                 {isHomeowner && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
               </button>
               <button
@@ -173,7 +235,7 @@ export const AppShell: FC<AppShellProps> = ({
                   !isHomeowner ? 'bg-neutral-900 text-white font-semibold' : 'text-neutral-700 hover:bg-neutral-50'
                 }`}
               >
-                <span>Contractor Mode</span>
+                <span>Contractor Portal</span>
                 {!isHomeowner && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
               </button>
             </div>
@@ -181,24 +243,30 @@ export const AppShell: FC<AppShellProps> = ({
         </div>
       </div>
 
-      {/* 2. Primary Navigation List */}
+      {/* 2. Primary Navigation List (Exact logical order per specification) */}
       <div className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
         <div className="px-3 pb-2 text-[10px] uppercase tracking-wider font-semibold text-neutral-400">
-          Navigation
+          {isHomeowner ? 'Homeowner Portal' : 'Contractor Portal'}
         </div>
 
         {navItems.map((item) => {
           const Icon = item.icon
           const isActive = currentTab === item.id
+          const isLocked = item.isLocked
+
           return (
             <button
               key={item.id}
               type="button"
-              onClick={() => handleNavClick(item.id)}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
-                isActive
-                  ? 'bg-neutral-900 text-white font-semibold shadow-xs'
-                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+              disabled={isLocked}
+              aria-disabled={isLocked}
+              onClick={() => handleNavClick(item)}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${
+                isLocked
+                  ? 'opacity-60 text-neutral-400 bg-neutral-100/50 cursor-not-allowed'
+                  : isActive
+                  ? 'bg-neutral-900 text-white font-semibold shadow-xs cursor-pointer'
+                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer'
               }`}
             >
               <div className="flex items-center gap-2.5">
@@ -206,16 +274,13 @@ export const AppShell: FC<AppShellProps> = ({
                 <span>{item.label}</span>
               </div>
               <div className="flex items-center gap-1.5">
-                {item.underDev && (
-                  <span
-                    className={`text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded ${
-                      isActive ? 'bg-neutral-800 text-neutral-300' : 'bg-neutral-200/70 text-neutral-500'
-                    }`}
-                  >
-                    Dev
+                {isLocked && (
+                  <span className="inline-flex items-center gap-1 text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-neutral-200/80 text-neutral-500">
+                    <Lock className="w-2.5 h-2.5" />
+                    <span>Coming Soon</span>
                   </span>
                 )}
-                {item.count !== undefined && item.count > 0 && (
+                {item.count !== undefined && item.count > 0 && !isLocked && (
                   <span
                     className={`text-[10px] font-mono px-2 py-0.5 rounded-md ${
                       isActive ? 'bg-neutral-800 text-neutral-200' : 'bg-neutral-200/70 text-neutral-700'
@@ -229,20 +294,22 @@ export const AppShell: FC<AppShellProps> = ({
           )
         })}
 
-        {/* Quick Action Button */}
-        <div className="pt-4 px-1">
-          <button
-            type="button"
-            onClick={() => {
-              onCreateProject()
-              setMobileSidebarOpen(false)
-            }}
-            className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create Project</span>
-          </button>
-        </div>
+        {/* Quick Action Button for Homeowner */}
+        {isHomeowner && (
+          <div className="pt-4 px-1">
+            <button
+              type="button"
+              onClick={() => {
+                onCreateProject()
+                setMobileSidebarOpen(false)
+              }}
+              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Create Project</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 3. Bottom User & Authentication Section */}
@@ -252,7 +319,7 @@ export const AppShell: FC<AppShellProps> = ({
             <div className="flex items-center justify-between mb-2">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-neutral-600">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-                Google Connected
+                Verified Account
               </span>
               <button
                 type="button"
@@ -291,7 +358,7 @@ export const AppShell: FC<AppShellProps> = ({
                 onClick={onOpenProfile}
                 className="text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
               >
-                Profile Settings
+                Profile &amp; Settings
               </button>
               <button
                 type="button"
@@ -315,14 +382,14 @@ export const AppShell: FC<AppShellProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-neutral-500 leading-tight">
-              Sign in with your Google account to save real projects.
+              Sign in to save real projects and submit contractor bids.
             </p>
             <button
               type="button"
               onClick={onOpenSignIn}
               className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
             >
-              <span>Continue with Google</span>
+              <span>Sign In / Register</span>
             </button>
             {import.meta.env.DEV && onResetDemo && (
               <button
@@ -386,8 +453,12 @@ export const AppShell: FC<AppShellProps> = ({
                 OLTREX
               </button>
               <span className="text-neutral-300">/</span>
-              <span className="capitalize text-neutral-700">
-                {currentTab === 'projects' ? 'Portfolio' : currentTab}
+              <span className="text-neutral-400 capitalize">
+                {isHomeowner ? 'Homeowner' : 'Contractor'}
+              </span>
+              <span className="text-neutral-300">/</span>
+              <span className="capitalize text-neutral-800 font-medium">
+                {currentTab === 'projects' ? 'My Projects' : currentTab === 'opportunities' ? 'Opportunities' : currentTab}
               </span>
               {currentScreen === 'workspace' && projectName && (
                 <>
@@ -410,7 +481,7 @@ export const AppShell: FC<AppShellProps> = ({
               <span>Switch to {isHomeowner ? 'Contractor' : 'Homeowner'}</span>
             </button>
 
-            {currentTab !== 'projects' && (
+            {isHomeowner && currentTab !== 'projects' && (
               <button
                 type="button"
                 onClick={onCreateProject}
@@ -429,7 +500,7 @@ export const AppShell: FC<AppShellProps> = ({
             {children}
           </main>
 
-          {/* Contextual Side Panel (if supplied, e.g. for workspace details) */}
+          {/* Contextual Side Panel */}
           {rightPanel && (
             <aside className="w-full xl:w-80 shrink-0 border-t xl:border-t-0 xl:border-l border-neutral-200 bg-[#FAFAFA] p-6 space-y-6">
               {rightPanel}
@@ -437,6 +508,16 @@ export const AppShell: FC<AppShellProps> = ({
           )}
         </div>
       </div>
+
+      {/* Informational Locked Modal */}
+      {lockedModal && (
+        <UnderDevelopmentModal
+          isOpen={lockedModal !== null}
+          onClose={() => setLockedModal(null)}
+          title={lockedModal.title}
+          message={lockedModal.message}
+        />
+      )}
     </div>
   )
 }

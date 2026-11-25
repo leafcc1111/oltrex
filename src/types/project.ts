@@ -73,6 +73,7 @@ export interface SiteAttachment {
   mimeType?: string
   uploadedAt: string
   hasLocalBlob?: boolean
+  storagePath?: string
 }
 
 export interface PlotDetails {

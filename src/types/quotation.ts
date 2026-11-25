@@ -20,6 +20,7 @@ export interface Quotation {
   projectId: string
   projectName: string
   contractorId: string
+  contractorAccountId?: string
   contractorName: string
   contractorBusiness?: string
   contractorLicense?: string

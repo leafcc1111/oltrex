@@ -1,51 +1,180 @@
 /**
- * OLTREX — Full Submission Journey Verification Script
+ * OLTREX — Full Submission Journey Verification Script (Offline Isolated Runner)
  *
  * Tests the complete end-to-end YIIC submission workflow with two separate identities:
  * 1. Homeowner: Sign-in -> Profile Creation -> Project Brief Creation -> Marketplace Publishing -> Tender Review & Acceptance.
  * 2. Contractor: Sign-in -> Profile Creation -> Discovery of Published Brief -> BOQ Tender Submission.
  * 3. Contract Award & Milestone Tracking.
  * 4. Account & Profile Data Isolation.
+ *
+ * =============================================================================
+ * ISOLATION BOUNDARY & SECURITY DISCLOSURE:
+ * This script enforces multi-vector runtime prototype and API interception within
+ * the Node.js V8 process. It purges all Supabase credentials, intercepts all
+ * standard networking interfaces (fetch, HTTP, HTTPS, TCP, TLS, DNS, UDP, HTTP/2,
+ * WebSocket), blocks child subprocesses and worker threads, and polyfills
+ * localStorage with an in-memory Map.
+ *
+ * LIMITATION: JavaScript runtime interception operates within the Node.js process
+ * and is NOT equivalent to OS-level kernel packet filtering (e.g. Windows Filtering
+ * Platform) or physical air-gapping. Compiled native C++ addons (.node) that make
+ * direct OS system calls (e.g. via winsock32) would bypass JS prototypes.
+ * (Audit: OLTREX contains zero native C++ networking addons).
+ * =============================================================================
  */
 
-// In-memory mock localStorage for isolated multi-account testing
+// =============================================================================
+// LAYER 1: SYNCHRONOUS PROCESS ENVIRONMENT CREDENTIAL PURGE
+// Must execute at line 1 before any application imports evaluate.
+// =============================================================================
+for (const key of Object.keys(process.env)) {
+  if (/supabase|token|secret|auth|api_key|publishable|anon/i.test(key)) {
+    delete process.env[key]
+  }
+}
+process.env.VITE_SUPABASE_URL = ''
+process.env.VITE_SUPABASE_PUBLISHABLE_KEY = ''
+process.env.VITE_SUPABASE_ANON_KEY = ''
+
+// =============================================================================
+// LAYER 2: MULTI-TRANSPORT FAIL-CLOSED RUNTIME NETWORK GUARDS
+// =============================================================================
+import net from 'node:net'
+import tls from 'node:tls'
+import dns from 'node:dns'
+import http from 'node:http'
+import https from 'node:https'
+import dgram from 'node:dgram'
+import http2 from 'node:http2'
+import child_process from 'node:child_process'
+import worker_threads from 'node:worker_threads'
+
+export class OfflineIsolationViolationError extends Error {
+  constructor(interfaceName: string, target?: string) {
+    super(`[OFFLINE_ISOLATION_VIOLATION] Unexpected call to ${interfaceName} blocked: ${target || 'target disallowed'}`)
+    this.name = 'OfflineIsolationViolationError'
+  }
+}
+
+function blockCall(interfaceName: string, target?: string): never {
+  throw new OfflineIsolationViolationError(interfaceName, target)
+}
+
+// 1. Raw TCP Sockets
+net.Socket.prototype.connect = function (...args: any[]) {
+  const target = typeof args[0] === 'object' ? `${args[0].host}:${args[0].port}` : `${args[1]}:${args[0]}`
+  blockCall('net.Socket.connect', target)
+} as any
+
+// 2. TLS Sockets
+tls.connect = function (...args: any[]) {
+  const target = typeof args[0] === 'object' ? `${args[0].host}:${args[0].port}` : `${args[1]}:${args[0]}`
+  blockCall('tls.connect', target)
+} as any
+
+// 3. DNS Lookup (Callback)
+dns.lookup = function (...args: any[]) {
+  const hostname = typeof args[0] === 'string' ? args[0] : 'unknown'
+  const callback = args.find((a) => typeof a === 'function')
+  const err = new OfflineIsolationViolationError('dns.lookup', hostname)
+  if (callback) {
+    process.nextTick(() => callback(err))
+    return {} as any
+  }
+  blockCall('dns.lookup', hostname)
+} as any
+
+// 4. DNS Lookup (Promises)
+if (dns.promises) {
+  dns.promises.lookup = async function (hostname: string) {
+    blockCall('dns.promises.lookup', hostname)
+  }
+}
+
+// 5. HTTP Client
+http.request = function (...args: any[]) {
+  const target = typeof args[0] === 'string' ? args[0] : args[0]?.host || 'unknown'
+  blockCall('http.request', target)
+} as any
+http.get = function (...args: any[]) {
+  const target = typeof args[0] === 'string' ? args[0] : args[0]?.host || 'unknown'
+  blockCall('http.get', target)
+} as any
+
+// 6. HTTPS Client
+https.request = function (...args: any[]) {
+  const target = typeof args[0] === 'string' ? args[0] : args[0]?.host || 'unknown'
+  blockCall('https.request', target)
+} as any
+https.get = function (...args: any[]) {
+  const target = typeof args[0] === 'string' ? args[0] : args[0]?.host || 'unknown'
+  blockCall('https.get', target)
+} as any
+
+// 7. Fetch API (Node Undici)
+globalThis.fetch = async function (input: any) {
+  const url = typeof input === 'string' ? input : input?.url || 'unknown'
+  blockCall('globalThis.fetch', url)
+} as any
+
+// 8. UDP Datagram Sockets
+dgram.createSocket = function (...args: any[]) {
+  blockCall('dgram.createSocket', JSON.stringify(args[0]))
+} as any
+
+// 9. HTTP/2 Client Sessions
+if (http2 && http2.connect) {
+  http2.connect = function (authority: any) {
+    blockCall('http2.connect', String(authority))
+  } as any
+}
+
+// 10. Global WebSocket (Node 21+)
+if (typeof (globalThis as any).WebSocket !== 'undefined') {
+  ;(globalThis as any).WebSocket = class BlockedWebSocket {
+    constructor(url: any) {
+      blockCall('WebSocket', String(url))
+    }
+  }
+}
+
+// =============================================================================
+// LAYER 3: SUBPROCESS & WORKER THREAD ISOLATION GUARDS
+// Prevents escaping runtime prototype interception via child processes.
+// =============================================================================
+child_process.spawn = (() => blockCall('child_process.spawn')) as any
+child_process.spawnSync = (() => blockCall('child_process.spawnSync')) as any
+child_process.exec = (() => blockCall('child_process.exec')) as any
+child_process.execSync = (() => blockCall('child_process.execSync')) as any
+child_process.execFile = (() => blockCall('child_process.execFile')) as any
+child_process.execFileSync = (() => blockCall('child_process.execFileSync')) as any
+child_process.fork = (() => blockCall('child_process.fork')) as any
+
+worker_threads.Worker = class BlockedWorker {
+  constructor() {
+    blockCall('worker_threads.Worker')
+  }
+} as any
+
+// =============================================================================
+// LAYER 4: IN-MEMORY MOCK LOCALSTORAGE
+// =============================================================================
 const store = new Map<string, string>()
 const mockStorage = {
   getItem: (key: string) => store.get(key) ?? null,
   setItem: (key: string, val: string) => store.set(key, String(val)),
   removeItem: (key: string) => store.delete(key),
   clear: () => store.clear(),
+  key: (i: number) => Array.from(store.keys())[i] ?? null,
+  get length() {
+    return store.size
+  },
 }
-
-// Polyfill global localStorage
-;(globalThis as any).localStorage = mockStorage
-
-import {
-  createHomeownerProfile,
-  createContractorProfile,
-  getStoredProfiles,
-  getActiveProfile,
-  setActiveProfileId,
-  saveStoredProfiles,
-  validateHomeownerProfile,
-  validateContractorProfile,
-} from '../src/services/profileStorage'
-import { toPublicContractorProfile } from '../src/types/profile'
-import {
-  saveStoredProjects,
-  getStoredProjects,
-} from '../src/data/sampleProjects'
-import {
-  setProjectVisibility,
-  awardProjectContract,
-  getMarketplacePublishedProjects,
-} from '../src/services/projectStorageSync'
-import {
-  submitQuotation,
-  getQuotationsForProject,
-  acceptQuotation,
-} from '../src/services/quotationStorage'
-import type { Project, Milestone } from '../src/types/project'
+Object.defineProperty(globalThis, 'localStorage', {
+  value: mockStorage,
+  writable: true,
+  configurable: true,
+})
 
 function assert(condition: boolean, msg: string) {
   if (!condition) {
@@ -57,9 +186,182 @@ function assert(condition: boolean, msg: string) {
 
 async function runSubmissionJourneyVerification() {
   console.log('=================================================================')
-  console.log('OLTREX: FINAL YIIC SUBMISSION JOURNEY VERIFICATION')
+  console.log('OLTREX: FINAL YIIC SUBMISSION JOURNEY VERIFICATION (OFFLINE)')
   console.log('Dual-Account Workflow: Homeowner + Contractor + Milestone Tracking')
   console.log('=================================================================\n')
+
+  // ===========================================================================
+  // LAYER 5: EXTENDED PRE-FLIGHT INTEGRITY SUITE
+  // Independently verifies every network interface, subprocess method & credentials
+  // ===========================================================================
+  console.log('--- PRE-FLIGHT: EXTENDED ISOLATION VERIFICATION ---')
+
+  // 1. globalThis.fetch
+  let fetchBlocked = false
+  try { await globalThis.fetch('https://1.1.1.1') } catch (e: any) {
+    if (e?.name === 'OfflineIsolationViolationError') fetchBlocked = true
+  }
+  assert(fetchBlocked, 'Check 1: globalThis.fetch is fail-closed')
+
+  // 2. net.Socket.connect
+  let netBlocked = false
+  try { net.connect(80, '1.1.1.1') } catch (e: any) {
+    if (e?.name === 'OfflineIsolationViolationError') netBlocked = true
+  }
+  assert(netBlocked, 'Check 2: net.Socket.connect is fail-closed')
+
+  // 3. tls.connect
+  let tlsBlocked = false
+  try { tls.connect(443, '1.1.1.1') } catch (e: any) {
+    if (e?.name === 'OfflineIsolationViolationError') tlsBlocked = true
+  }
+  assert(tlsBlocked, 'Check 3: tls.connect is fail-closed')
+
+  // 4. dns.lookup (callback)
+  let dnsBlocked = false
+  await new Promise<void>((resolve) => {
+    dns.lookup('example.com', (err: any) => {
+      if (err?.name === 'OfflineIsolationViolationError') dnsBlocked = true
+      resolve()
+    })
+  })
+  assert(dnsBlocked, 'Check 4: dns.lookup is fail-closed')
+
+  // 5. dns.promises.lookup
+  let dnsPromisesBlocked = false
+  try { await dns.promises.lookup('example.com') } catch (e: any) {
+    if (e?.name === 'OfflineIsolationViolationError') dnsPromisesBlocked = true
+  }
+  assert(dnsPromisesBlocked, 'Check 5: dns.promises.lookup is fail-closed')
+
+  // 6. http.get
+  let httpBlocked = false
+  try { http.get('http://1.1.1.1') } catch (e: any) {
+    if (e?.name === 'OfflineIsolationViolationError') httpBlocked = true
+  }
+  assert(httpBlocked, 'Check 6: http.get is fail-closed')
+
+  // 7. https.get
+  let httpsBlocked = false
+  try { https.get('https://1.1.1.1') } catch (e: any) {
+    if (e?.name === 'OfflineIsolationViolationError') httpsBlocked = true
+  }
+  assert(httpsBlocked, 'Check 7: https.get is fail-closed')
+
+  // 8. dgram.createSocket
+  let dgramBlocked = false
+  try { dgram.createSocket('udp4') } catch (e: any) {
+    if (e?.name === 'OfflineIsolationViolationError') dgramBlocked = true
+  }
+  assert(dgramBlocked, 'Check 8: dgram.createSocket is fail-closed')
+
+  // 9. http2.connect
+  let http2Blocked = false
+  try { http2.connect('https://1.1.1.1') } catch (e: any) {
+    if (e?.name === 'OfflineIsolationViolationError') http2Blocked = true
+  }
+  assert(http2Blocked, 'Check 9: http2.connect is fail-closed')
+
+  // 10. WebSocket
+  if (typeof (globalThis as any).WebSocket !== 'undefined') {
+    let wsBlocked = false
+    try { new (globalThis as any).WebSocket('wss://1.1.1.1') } catch (e: any) {
+      if (e?.name === 'OfflineIsolationViolationError') wsBlocked = true
+    }
+    assert(wsBlocked, 'Check 10: WebSocket is fail-closed')
+  } else {
+    console.log('  ✓ Check 10: WebSocket is not globally present in this Node runtime')
+  }
+
+  // 11. Subprocess Checks: Verify EVERY patched child_process method
+  let spawnBlocked = false
+  try { child_process.spawn('node') } catch (e: any) {
+    if (e?.name === 'OfflineIsolationViolationError') spawnBlocked = true
+  }
+  assert(spawnBlocked, 'Check 11a: child_process.spawn is fail-closed')
+
+  let spawnSyncBlocked = false
+  try { child_process.spawnSync('node') } catch (e: any) {
+    if (e?.name === 'OfflineIsolationViolationError') spawnSyncBlocked = true
+  }
+  assert(spawnSyncBlocked, 'Check 11b: child_process.spawnSync is fail-closed')
+
+  let execBlocked = false
+  try { child_process.exec('node') } catch (e: any) {
+    if (e?.name === 'OfflineIsolationViolationError') execBlocked = true
+  }
+  assert(execBlocked, 'Check 11c: child_process.exec is fail-closed')
+
+  let execSyncBlocked = false
+  try { child_process.execSync('node') } catch (e: any) {
+    if (e?.name === 'OfflineIsolationViolationError') execSyncBlocked = true
+  }
+  assert(execSyncBlocked, 'Check 11d: child_process.execSync is fail-closed')
+
+  let execFileBlocked = false
+  try { child_process.execFile('node') } catch (e: any) {
+    if (e?.name === 'OfflineIsolationViolationError') execFileBlocked = true
+  }
+  assert(execFileBlocked, 'Check 11e: child_process.execFile is fail-closed')
+
+  let execFileSyncBlocked = false
+  try { child_process.execFileSync('node') } catch (e: any) {
+    if (e?.name === 'OfflineIsolationViolationError') execFileSyncBlocked = true
+  }
+  assert(execFileSyncBlocked, 'Check 11f: child_process.execFileSync is fail-closed')
+
+  let forkBlocked = false
+  try { child_process.fork('') } catch (e: any) {
+    if (e?.name === 'OfflineIsolationViolationError') forkBlocked = true
+  }
+  assert(forkBlocked, 'Check 11g: child_process.fork is fail-closed')
+
+  let workerBlocked = false
+  try { new worker_threads.Worker('') } catch (e: any) {
+    if (e?.name === 'OfflineIsolationViolationError') workerBlocked = true
+  }
+  assert(workerBlocked, 'Check 11h: worker_threads.Worker is fail-closed')
+
+  // 12. Pre-Import Supabase Client State Assertion
+  const preSupabase = await import('../src/services/supabaseClient')
+  assert(preSupabase.isSupabaseConfigured === false, 'Check 12a: Pre-import isSupabaseConfigured === false')
+  assert(preSupabase.supabase === null, 'Check 12b: Pre-import Supabase singleton is null')
+
+  // ===========================================================================
+  // LAYER 6: DYNAMIC IMPORTS OF APPLICATION SERVICES
+  // Modules evaluate only after isolation guards & credential purges are active.
+  // ===========================================================================
+  const {
+    createHomeownerProfile,
+    createContractorProfile,
+    getStoredProfiles,
+    getActiveProfile,
+    setActiveProfileId,
+    saveStoredProfiles,
+    validateHomeownerProfile,
+    validateContractorProfile,
+  } = await import('../src/services/profileStorage')
+  const { toPublicContractorProfile } = await import('../src/types/profile')
+  const { saveStoredProjects, getStoredProjects } = await import('../src/data/sampleProjects')
+  const {
+    setProjectVisibility,
+    awardProjectContract,
+    getMarketplacePublishedProjects,
+  } = await import('../src/services/projectStorageSync')
+  const {
+    submitQuotation,
+    getQuotationsForProject,
+    acceptQuotation,
+  } = await import('../src/services/quotationStorage')
+  type Project = import('../src/types/project').Project
+  type Milestone = import('../src/types/project').Milestone
+
+  // 13. Post-Import Supabase Invariant Check: Verify Supabase REMAINS unconfigured
+  const postSupabase = await import('../src/services/supabaseClient')
+  assert(postSupabase.isSupabaseConfigured === false, 'Check 13a: Post-import isSupabaseConfigured REMAINS false')
+  assert(postSupabase.supabase === null, 'Check 13b: Post-import Supabase singleton REMAINS null')
+
+  console.log('  ✓ ALL EXTENDED PRE-FLIGHT INTEGRITY CHECKS PASSED. Environment is sealed.\n')
 
   // Clear environment for a pristine fresh launch test
   mockStorage.clear()
@@ -72,7 +374,6 @@ async function runSubmissionJourneyVerification() {
   const HOMEOWNER_EMAIL = 'priya.sharma@gmail.com'
 
   // Step 1: Fresh state check - user has no profiles
-  // Ensure we start clean
   saveStoredProfiles([])
   assert(getStoredProfiles().length === 0, 'Fresh application starts with zero preloaded profiles')
 
@@ -95,7 +396,6 @@ async function runSubmissionJourneyVerification() {
     description: 'Constructing a modern 4BHK courtyard villa in Baner.',
     projectsCreated: [],
   })
-  // Bind account ID to simulate Google Auth linking
   homeownerProfile.accountId = HOMEOWNER_ACCOUNT_ID
   saveStoredProfiles([homeownerProfile])
   setActiveProfileId(homeownerProfile.id)
@@ -105,7 +405,7 @@ async function runSubmissionJourneyVerification() {
   assert(getActiveProfile()?.id === homeownerProfile.id, 'Homeowner is set as active profile')
 
   // Step 3: Create Project Brief
-  saveStoredProjects([]) // pristine projects store
+  saveStoredProjects([])
   const newProject: Project = {
     id: `proj-${Date.now()}-villa`,
     name: 'Skyline Terrace Villa',

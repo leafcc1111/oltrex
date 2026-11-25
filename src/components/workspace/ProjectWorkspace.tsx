@@ -265,11 +265,11 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
     }
   }
 
-  const tabs: { id: WorkspaceTab; label: string }[] = [
+  const tabs: { id: WorkspaceTab; label: string; isLocked?: boolean }[] = [
     { id: 'overview', label: 'Overview' },
     { id: 'plot', label: 'Plot & Site' },
     { id: 'design', label: 'House Design' },
-    { id: 'milestones', label: 'Milestones & Timeline' },
+    { id: 'milestones', label: 'Milestones & Timeline', isLocked: true },
     { id: 'quotations', label: 'Quotations & Bids' },
     { id: 'team', label: 'Team & Labour' },
   ]
@@ -424,14 +424,25 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-3.5 py-2 text-xs font-medium rounded-lg transition-colors cursor-pointer shrink-0 ${
-                activeTab === tab.id
-                  ? 'bg-neutral-900 text-white font-semibold shadow-xs'
-                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+              disabled={tab.isLocked}
+              aria-disabled={tab.isLocked}
+              onClick={() => {
+                if (!tab.isLocked) setActiveTab(tab.id)
+              }}
+              className={`px-3.5 py-2 text-xs font-medium rounded-lg transition-colors shrink-0 inline-flex items-center gap-1.5 ${
+                tab.isLocked
+                  ? 'bg-neutral-100 text-neutral-400 cursor-not-allowed'
+                  : activeTab === tab.id
+                  ? 'bg-neutral-900 text-white font-semibold shadow-xs cursor-pointer'
+                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer'
               }`}
             >
-              {tab.label}
+              <span>{tab.label}</span>
+              {tab.isLocked && (
+                <span className="text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-neutral-200 text-neutral-500">
+                  Coming Soon
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -443,9 +454,7 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
           <OverviewTab
             project={project}
             onNavigateTab={(tab) => {
-              if (tab === 'budget') {
-                setActiveTab('milestones')
-              } else {
+              if (tab !== 'budget') {
                 setActiveTab(tab as WorkspaceTab)
               }
             }}

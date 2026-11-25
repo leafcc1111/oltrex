@@ -27,7 +27,7 @@ const DocumentPreviewModalContent: FC<DocumentPreviewModalContentProps> = ({
     let activeUrl: string | null = null
     let isCancelled = false
 
-    getDocumentBlob(attachment.id)
+    getDocumentBlob(attachment.id, attachment.storagePath)
       .then((blob) => {
         if (isCancelled) return
         if (blob) {
@@ -56,7 +56,7 @@ const DocumentPreviewModalContent: FC<DocumentPreviewModalContentProps> = ({
         URL.revokeObjectURL(activeUrl)
       }
     }
-  }, [attachment.id])
+  }, [attachment.id, attachment.storagePath])
 
   const isImage =
     attachment.mimeType?.startsWith('image/') ||
@@ -67,7 +67,7 @@ const DocumentPreviewModalContent: FC<DocumentPreviewModalContentProps> = ({
     attachment.name.toLowerCase().endsWith('.pdf')
 
   const handleDownload = () => {
-    downloadDocument(attachment.id, attachment.name)
+    downloadDocument(attachment.id, attachment.name, attachment.storagePath)
   }
 
   return (

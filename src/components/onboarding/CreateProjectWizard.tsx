@@ -47,9 +47,9 @@ import {
   validateFile,
   downloadDocument,
   deleteStoredDocument,
-  reassociateDocuments,
   deleteProjectDocuments
 } from '../../services/documentStorage'
+import { generateProjectUuid } from '../../services/projectStorageSync'
 import { useModalScrollLock } from '../../utils/modalScrollLock'
 import { calculateBuildingProgram } from '../../utils/roomCalculations'
 import { formatPlotAreaDisplay, formatDimensionsDisplay } from '../../utils/projectFormatting'
@@ -57,7 +57,7 @@ import { hasUnsavedProjectChanges } from '../../utils/projectChangeDetection'
 
 interface CreateProjectWizardProps {
   onCancel: () => void
-  onProjectCreated: (project: Project) => void
+  onProjectCreated: (project: Project) => void | Promise<void>
   initialProject?: Project | null
 }
 
@@ -225,11 +225,11 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
     initialProject?.currency?.code || 'INR'
   )
 
-  // Stable draft session ID for associating uploaded documents with this wizard session
-  const [initialDraftId] = useState<string>(() =>
-    initialProject ? initialProject.id : `draft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+  // Permanent project UUID for this wizard session (retained across all steps and retries)
+  const [sessionProjectId] = useState<string>(() =>
+    initialProject ? initialProject.id : generateProjectUuid()
   )
-  const draftIdRef = useRef<string>(initialDraftId)
+  const projectIdRef = useRef<string>(sessionProjectId)
 
   // Modals & Protection State
   const [showDiscardModal, setShowDiscardModal] = useState(false)
@@ -239,6 +239,8 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
   const [previewAttachment, setPreviewAttachment] = useState<SiteAttachment | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [isUploading, setIsUploading] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useModalScrollLock(Boolean(editingRoom))
@@ -385,8 +387,8 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
 
     try {
       setIsUploading(true)
-      const targetProjectId = draftIdRef.current
-      const savedDoc = await saveDocument(targetProjectId, file)
+      const targetProjectId = initialProject ? initialProject.id : projectIdRef.current
+      const savedDoc = await saveDocument(targetProjectId, file, { deferCloudUpload: true })
       setAttachments((prev) => [...prev, savedDoc])
     } catch (err: any) {
       console.error('Failed to store document in IndexedDB:', err)
@@ -398,7 +400,7 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
   }
 
   const handleDownloadAttachment = async (att: SiteAttachment) => {
-    const ok = await downloadDocument(att.id, att.name)
+    const ok = await downloadDocument(att.id, att.name, att.storagePath)
     if (!ok) {
       alert('Could not download file. Local binary data may not be available.')
     }
@@ -516,7 +518,7 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
     // Clean up uploaded files if user discards a brand new draft
     if (!isEditing && attachments.length > 0) {
       try {
-        await deleteProjectDocuments(draftIdRef.current)
+        await deleteProjectDocuments(projectIdRef.current)
       } catch (err) {
         console.warn('Failed to clean up draft documents on discard:', err)
       }
@@ -527,10 +529,14 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
   // Create Project Submission
   const handleSubmit = async (e?: FormEvent) => {
     if (e) e.preventDefault()
+    if (isSubmitting) return
     if (!validateStep(1)) {
       setCurrentStep(1)
       return
     }
+
+    setSubmitError(null)
+    setIsSubmitting(true)
 
     const selectedCurrency = SUPPORTED_CURRENCIES.find((c) => c.code === selectedCurrencyCode) || {
       code: 'INR',
@@ -551,19 +557,11 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
     const numericPlotArea = typeof plotArea === 'number' && plotArea > 0 ? plotArea : undefined
     const numericTargetBudget = typeof targetBudget === 'number' && targetBudget > 0 ? targetBudget : undefined
 
-    const finalProjectId = initialProject ? initialProject.id : `proj-${Date.now().toString(36)}`
-
-    // Reassociate uploaded draft documents with the permanent project ID
-    if (!initialProject && draftIdRef.current !== finalProjectId) {
-      try {
-        await reassociateDocuments(draftIdRef.current, finalProjectId)
-      } catch (err) {
-        console.warn('Could not reassociate draft documents with permanent project ID:', err)
-      }
-    }
+    const finalProjectId = initialProject ? initialProject.id : projectIdRef.current
 
     const newProject: Project = {
       id: finalProjectId,
+      ownerId: initialProject?.ownerId,
       name: name.trim(),
       clientName: clientName.trim(),
       description: description.trim(),
@@ -618,6 +616,10 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
       createdAt: initialProject ? initialProject.createdAt : new Date().toISOString().split('T')[0],
       updatedAt: new Date().toISOString().split('T')[0],
       targetCompletionDate: initialProject?.targetCompletionDate,
+      visibility: initialProject?.visibility || 'draft',
+      publishedAt: initialProject?.publishedAt,
+      awardedContractorId: initialProject?.awardedContractorId,
+      awardedContractorName: initialProject?.awardedContractorName,
       isSampleData: false,
       location: formattedAddressStr,
       plotAreaSqFt: numericPlotArea ? (plotUnit === 'sq. ft.' ? numericPlotArea : Math.round(numericPlotArea * 10.764)) : undefined,
@@ -626,7 +628,17 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
       spentBudget: initialProject ? initialProject.spentBudget : 0,
     }
 
-    onProjectCreated(newProject)
+    try {
+      await onProjectCreated(newProject)
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to save project. Your project data and ID have been preserved so you can retry.'
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -1865,13 +1877,21 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
         {/* ========================================================================= */}
         {/* BOTTOM ACTION BAR */}
         {/* ========================================================================= */}
+        {submitError && (
+          <div className="mt-6 p-3.5 rounded-xl bg-red-50 border border-red-200 text-[13px] text-red-800 flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+            <span>{submitError}</span>
+          </div>
+        )}
+
         <div className="mt-10 pt-6 border-t border-[#E5DDD5] flex items-center justify-between">
           <div>
             {currentStep > 1 && (
               <button
                 type="button"
                 onClick={handleBack}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-[14px] font-bold text-[#24211F] hover:bg-[#F6E7DF]/40 rounded-xl transition-colors border border-[#E5DDD5] cursor-pointer"
+                disabled={isSubmitting}
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-[14px] font-bold text-[#24211F] hover:bg-[#F6E7DF]/40 rounded-xl transition-colors border border-[#E5DDD5] cursor-pointer disabled:opacity-60"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Back</span>
@@ -1883,7 +1903,8 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
             <button
               type="button"
               onClick={handleAttemptCancel}
-              className="px-5 py-2.5 text-[14px] font-semibold text-[#716A64] hover:text-[#24211F] transition-colors cursor-pointer"
+              disabled={isSubmitting}
+              className="px-5 py-2.5 text-[14px] font-semibold text-[#716A64] hover:text-[#24211F] transition-colors cursor-pointer disabled:opacity-60"
             >
               Cancel
             </button>
@@ -1901,10 +1922,17 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
               <button
                 type="button"
                 onClick={() => handleSubmit()}
-                className="inline-flex items-center gap-2 px-7 py-3 text-[15px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-sm cursor-pointer"
+                disabled={isSubmitting}
+                className="inline-flex items-center gap-2 px-7 py-3 text-[15px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-sm cursor-pointer disabled:opacity-60"
               >
                 <Check className="w-4 h-4 stroke-[2.5]" />
-                <span>{isEditing ? 'Save Changes' : 'Create Project & Open Workspace'}</span>
+                <span>
+                  {isSubmitting
+                    ? 'Saving...'
+                    : isEditing
+                    ? 'Save Changes'
+                    : 'Create Project & Open Workspace'}
+                </span>
               </button>
             )}
           </div>

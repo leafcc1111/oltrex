@@ -61,6 +61,62 @@ export const createSupabaseClient = (
 }
 
 /**
+ * Creates an ephemeral, isolated Supabase client without session persistence.
+ * Used for cross-device email OTP verification without overwriting or interfering
+ * with the primary client's session.
+ */
+export const createTemporarySupabaseClient = (
+  url: string = supabaseUrl,
+  key: string = supabasePublishableKey
+): SupabaseClient | null => {
+  if (!url || !key) {
+    return null
+  }
+  return createClient(url, key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  })
+}
+
+/**
+ * Recovery-specific session storage key.
+ * Isolated to sessionStorage and never conflicts with the primary client's localStorage key.
+ */
+export const RECOVERY_STORAGE_KEY = 'oltrex-recovery-auth-token'
+
+/**
+ * Creates an isolated Supabase client dedicated to password recovery.
+ * Uses window.sessionStorage and a unique storage key to ensure that existing
+ * sessions in the browser are never overwritten or mutated.
+ * detectSessionInUrl is set to false to avoid competing callback processing.
+ */
+export const createRecoverySupabaseClient = (
+  url: string = supabaseUrl,
+  key: string = supabasePublishableKey
+): SupabaseClient | null => {
+  if (!url || !key) {
+    return null
+  }
+  const storage =
+    typeof window !== 'undefined' && typeof window.sessionStorage !== 'undefined'
+      ? window.sessionStorage
+      : undefined
+
+  return createClient(url, key, {
+    auth: {
+      storage,
+      storageKey: RECOVERY_STORAGE_KEY,
+      persistSession: true,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  })
+}
+
+/**
  * Singleton Supabase Client for OLTREX.
  * Null when Supabase credentials are not configured.
  * Configured with PKCE flow and browser storage persistence for secure Google OAuth.

@@ -11,6 +11,14 @@ import type {
   UserRole,
 } from '../types/profile'
 import { supabase, isSupabaseConfigured } from './supabaseClient'
+import { isDemoMode } from './demoMode'
+import {
+  getDemoStore,
+  saveDemoStore,
+  getDemoUserProfile,
+  saveDemoUserProfile,
+  generateStableId,
+} from './demoStore'
 
 const PROFILES_STORAGE_KEY = 'oltrex_profiles_v1'
 const ACTIVE_PROFILE_KEY = 'oltrex_active_profile_id'
@@ -141,6 +149,10 @@ export function validateContractorProfile(data: Partial<ContractorProfile>): Val
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function getStoredProfiles(): UserProfile[] {
+  if (isDemoMode) {
+    return getDemoStore().profiles
+  }
+
   try {
     const raw = localStorage.getItem(PROFILES_STORAGE_KEY)
     if (raw !== null) {
@@ -166,6 +178,12 @@ export function getStoredProfiles(): UserProfile[] {
 }
 
 export function saveStoredProfiles(profiles: UserProfile[]): void {
+  if (isDemoMode) {
+    const store = getDemoStore()
+    saveDemoStore({ ...store, profiles })
+    return
+  }
+
   try {
     localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(profiles))
   } catch (err) {
@@ -185,15 +203,23 @@ export function getActiveRole(): UserRole | null {
   }
 }
 
-export function setActiveRole(role: UserRole): void {
+export function setActiveRole(role: UserRole, accountId?: string): void {
   try {
     localStorage.setItem(ACTIVE_ROLE_KEY, role)
-    // Synchronize active profile with the role if possible
-    const currentActiveProfile = getActiveProfile()
+    if (!accountId) {
+      localStorage.removeItem(ACTIVE_PROFILE_KEY)
+      return
+    }
+    // Synchronize active profile with the role strictly scoped to accountId
+    const currentActiveProfile = getActiveProfile(accountId)
     if (!currentActiveProfile || currentActiveProfile.role !== role) {
-      const matchingProfiles = getProfilesByRole(role)
+      const matchingProfiles = getProfilesByRole(role).filter(
+        (p) => p.accountId === accountId
+      )
       if (matchingProfiles.length > 0) {
         setActiveProfileId(matchingProfiles[0].id)
+      } else {
+        localStorage.removeItem(ACTIVE_PROFILE_KEY)
       }
     }
   } catch (err) {
@@ -222,8 +248,12 @@ export function getProfilesByRole(role: UserRole): UserProfile[] {
   return all.filter((p) => p.role === role)
 }
 
-export function getActiveProfile(): UserProfile | null {
-  const profiles = getStoredProfiles()
+export function getActiveProfile(accountId?: string): UserProfile | null {
+  if (!accountId) {
+    return null
+  }
+
+  const profiles = getStoredProfiles().filter((p) => p.accountId === accountId)
   const activeId = getActiveProfileId()
 
   if (activeId) {
@@ -231,7 +261,7 @@ export function getActiveProfile(): UserProfile | null {
     if (found) return found
   }
 
-  // Fallback to active role's first profile
+  // Fallback to active role's profile strictly within the same authenticated account
   const role = getActiveRole()
   if (role) {
     const forRole = profiles.filter((p) => p.role === role)
@@ -241,9 +271,10 @@ export function getActiveProfile(): UserProfile | null {
     }
   }
 
-  // Final fallback to first stored profile
+  // Fallback to first profile strictly belonging to the same authenticated account
   if (profiles.length > 0) {
     setActiveProfileId(profiles[0].id)
+    setActiveRole(profiles[0].role, accountId)
     return profiles[0]
   }
 
@@ -257,6 +288,7 @@ export function createHomeownerProfile(
   const newProfile: HomeownerProfile = {
     id: `profile-homeowner-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     role: 'homeowner',
+    accountId: data.accountId,
     fullName: data.fullName.trim(),
     email: data.email.trim().toLowerCase(),
     phone: data.phone?.trim() || undefined,
@@ -270,10 +302,13 @@ export function createHomeownerProfile(
   }
 
   const profiles = getStoredProfiles()
-  const updated = [...profiles, newProfile]
+  const filtered = data.accountId
+    ? profiles.filter((p) => !(p.accountId === data.accountId && p.role === 'homeowner'))
+    : profiles
+  const updated = [...filtered, newProfile]
   saveStoredProfiles(updated)
   setActiveProfileId(newProfile.id)
-  setActiveRole('homeowner')
+  setActiveRole('homeowner', data.accountId)
   return newProfile
 }
 
@@ -284,6 +319,7 @@ export function createContractorProfile(
   const newProfile: ContractorProfile = {
     id: `profile-contractor-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     role: 'contractor',
+    accountId: data.accountId,
     fullName: data.fullName.trim(),
     businessName: data.businessName?.trim() || undefined,
     email: data.email.trim().toLowerCase(),
@@ -300,10 +336,13 @@ export function createContractorProfile(
   }
 
   const profiles = getStoredProfiles()
-  const updated = [...profiles, newProfile]
+  const filtered = data.accountId
+    ? profiles.filter((p) => !(p.accountId === data.accountId && p.role === 'contractor'))
+    : profiles
+  const updated = [...filtered, newProfile]
   saveStoredProfiles(updated)
   setActiveProfileId(newProfile.id)
-  setActiveRole('contractor')
+  setActiveRole('contractor', data.accountId)
   return newProfile
 }
 
@@ -353,8 +392,52 @@ export async function syncUserProfileWithCloud(
   let homeowner: HomeownerProfile | null = null
   let contractor: ContractorProfile | null = null
 
+  if (isDemoMode && userId) {
+    const ho = getDemoUserProfile(userId, 'homeowner') as HomeownerProfile | null
+    const co = getDemoUserProfile(userId, 'contractor') as ContractorProfile | null
+
+    homeowner = ho
+    contractor = co
+
+    if (!getActiveRole()) {
+      if (contractor && !homeowner) activeRole = 'contractor'
+      else activeRole = 'homeowner'
+      setActiveRole(activeRole, userId)
+    }
+
+    if (activeRole === 'homeowner' && homeowner) {
+      setActiveProfileId(homeowner.id)
+    } else if (activeRole === 'contractor' && contractor) {
+      setActiveProfileId(contractor.id)
+    }
+
+    return { homeowner, contractor, activeRole }
+  }
+
   if (!isSupabaseConfigured || !supabase || !userId) {
-    return { homeowner: null, contractor: null, activeRole }
+    if (userId) {
+      const existingAll = getStoredProfiles()
+      homeowner =
+        (existingAll.find(
+          (p) => p.accountId === userId && p.role === 'homeowner' && !p.isSampleData
+        ) as HomeownerProfile | undefined) || null
+      contractor =
+        (existingAll.find(
+          (p) => p.accountId === userId && p.role === 'contractor' && !p.isSampleData
+        ) as ContractorProfile | undefined) || null
+
+      if (!getActiveRole()) {
+        if (contractor && !homeowner) activeRole = 'contractor'
+        else activeRole = 'homeowner'
+        setActiveRole(activeRole, userId)
+      }
+      if (activeRole === 'homeowner' && homeowner) {
+        setActiveProfileId(homeowner.id)
+      } else if (activeRole === 'contractor' && contractor) {
+        setActiveProfileId(contractor.id)
+      }
+    }
+    return { homeowner, contractor, activeRole }
   }
 
   try {
@@ -427,8 +510,22 @@ export async function syncUserProfileWithCloud(
       }
     }
 
-    // Update local cache
-    const localProfiles = getStoredProfiles().filter((p) => p.isSampleData || p.accountId !== userId)
+    // Update local cache while preserving existing local profiles if cloud returned null
+    const existingAll = getStoredProfiles()
+    if (!homeowner) {
+      homeowner =
+        (existingAll.find(
+          (p) => p.accountId === userId && p.role === 'homeowner' && !p.isSampleData
+        ) as HomeownerProfile | undefined) || null
+    }
+    if (!contractor) {
+      contractor =
+        (existingAll.find(
+          (p) => p.accountId === userId && p.role === 'contractor' && !p.isSampleData
+        ) as ContractorProfile | undefined) || null
+    }
+
+    const localProfiles = existingAll.filter((p) => p.isSampleData || p.accountId !== userId)
     if (homeowner) localProfiles.push(homeowner)
     if (contractor) localProfiles.push(contractor)
     saveStoredProfiles(localProfiles)
@@ -449,8 +546,39 @@ export async function saveHomeownerProfileToCloud(
   userId: string,
   data: Omit<HomeownerProfile, 'id' | 'role' | 'createdAt' | 'updatedAt'>
 ): Promise<HomeownerProfile> {
+  if (isDemoMode) {
+    if (!userId || !userId.trim()) {
+      throw new Error('Authentication required: cannot save homeowner profile without an authenticated user ID.')
+    }
+    const profile = saveDemoUserProfile(
+      {
+        id: generateStableId('ho'),
+        role: 'homeowner',
+        accountId: userId,
+        fullName: data.fullName.trim(),
+        email: data.email.trim().toLowerCase(),
+        phone: data.phone?.trim() || undefined,
+        city: data.city?.trim() || undefined,
+        state: data.state?.trim() || undefined,
+        description: data.description?.trim() || undefined,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        isSampleData: false,
+      },
+      userId
+    ) as HomeownerProfile
+
+    setActiveProfileId(profile.id)
+    return profile
+  }
+
   if (isSupabaseConfigured && supabase && userId) {
     try {
+      await supabase.from('accounts').upsert(
+        { id: userId, email: data.email.trim().toLowerCase(), active_role: 'homeowner' },
+        { onConflict: 'id' }
+      )
+
       const { data: upserted, error } = await supabase
         .from('homeowner_profiles')
         .upsert(
@@ -469,7 +597,11 @@ export async function saveHomeownerProfileToCloud(
         .select()
         .single()
 
-      if (!error && upserted) {
+      if (error) {
+        throw new Error(`Failed to save homeowner profile: ${error.message}`)
+      }
+
+      if (upserted) {
         const profile: HomeownerProfile = {
           id: upserted.id,
           role: 'homeowner',
@@ -484,25 +616,62 @@ export async function saveHomeownerProfileToCloud(
           updatedAt: upserted.updated_at,
           isSampleData: false,
         }
-        const all = getStoredProfiles().filter((p) => p.id !== profile.id && p.accountId !== userId)
+        const all = getStoredProfiles().filter(
+          (p) => p.id !== profile.id && !(p.accountId === userId && p.role === 'homeowner')
+        )
         all.push(profile)
         saveStoredProfiles(all)
         setActiveProfileId(profile.id)
         return profile
       }
     } catch (err) {
-      console.warn('[OLTREX] Supabase homeowner upsert error, falling back locally:', err)
+      throw err instanceof Error ? err : new Error('Failed to save homeowner profile to cloud.')
     }
   }
-  return createHomeownerProfile(data)
+  return createHomeownerProfile({ ...data, accountId: userId })
 }
 
 export async function saveContractorProfileToCloud(
   userId: string,
   data: Omit<ContractorProfile, 'id' | 'role' | 'createdAt' | 'updatedAt'>
 ): Promise<ContractorProfile> {
+  if (isDemoMode) {
+    if (!userId || !userId.trim()) {
+      throw new Error('Authentication required: cannot save contractor profile without an authenticated user ID.')
+    }
+    const profile = saveDemoUserProfile(
+      {
+        id: generateStableId('co'),
+        role: 'contractor',
+        accountId: userId,
+        fullName: data.fullName.trim(),
+        businessName: data.businessName?.trim() || undefined,
+        email: data.email.trim().toLowerCase(),
+        phone: data.phone?.trim() || undefined,
+        specializations: data.specializations,
+        yearsExperience: data.yearsExperience || 0,
+        serviceLocations: data.serviceLocations,
+        description: data.description?.trim() || undefined,
+        portfolioHighlights: data.portfolioHighlights?.trim() || undefined,
+        licenseNumber: data.licenseNumber?.trim() || undefined,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        isSampleData: false,
+      },
+      userId
+    ) as ContractorProfile
+
+    setActiveProfileId(profile.id)
+    return profile
+  }
+
   if (isSupabaseConfigured && supabase && userId) {
     try {
+      await supabase.from('accounts').upsert(
+        { id: userId, email: data.email.trim().toLowerCase(), active_role: 'contractor' },
+        { onConflict: 'id' }
+      )
+
       const { data: upserted, error } = await supabase
         .from('contractor_profiles')
         .upsert(
@@ -526,7 +695,11 @@ export async function saveContractorProfileToCloud(
         .select()
         .single()
 
-      if (!error && upserted) {
+      if (error) {
+        throw new Error(`Failed to save contractor profile: ${error.message}`)
+      }
+
+      if (upserted) {
         const profile: ContractorProfile = {
           id: upserted.id,
           role: 'contractor',
@@ -545,16 +718,18 @@ export async function saveContractorProfileToCloud(
           updatedAt: upserted.updated_at,
           isSampleData: false,
         }
-        const all = getStoredProfiles().filter((p) => p.id !== profile.id && p.accountId !== userId)
+        const all = getStoredProfiles().filter(
+          (p) => p.id !== profile.id && !(p.accountId === userId && p.role === 'contractor')
+        )
         all.push(profile)
         saveStoredProfiles(all)
         setActiveProfileId(profile.id)
         return profile
       }
     } catch (err) {
-      console.warn('[OLTREX] Supabase contractor upsert error, falling back locally:', err)
+      throw err instanceof Error ? err : new Error('Failed to save contractor profile to cloud.')
     }
   }
-  return createContractorProfile(data)
+  return createContractorProfile({ ...data, accountId: userId })
 }
 

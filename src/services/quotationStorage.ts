@@ -5,6 +5,14 @@
 
 import type { Quotation } from '../types/quotation'
 import { supabase, isSupabaseConfigured } from './supabaseClient'
+import { isDemoMode } from './demoMode'
+import {
+  getQuotationsForProject as getDemoQuotationsForProject,
+  getQuotationsByContractor as getDemoQuotationsByContractor,
+  submitDemoQuotation,
+  acceptDemoQuotation,
+  rejectDemoQuotation,
+} from './demoStore'
 
 const QUOTATIONS_STORAGE_KEY = 'oltrex_quotations_v1'
 
@@ -325,7 +333,14 @@ export function saveStoredQuotations(quotations: Quotation[]): void {
 /**
  * Retrieves quotations for a specific project.
  */
-export async function getQuotationsForProject(projectId: string): Promise<Quotation[]> {
+export async function getQuotationsForProject(
+  projectId: string,
+  ownerUserId?: string
+): Promise<Quotation[]> {
+  if (isDemoMode) {
+    return getDemoQuotationsForProject(projectId, ownerUserId)
+  }
+
   if (isSupabaseConfigured && supabase) {
     try {
       const { data, error } = await supabase
@@ -334,7 +349,7 @@ export async function getQuotationsForProject(projectId: string): Promise<Quotat
         .eq('project_id', projectId)
         .order('total_amount', { ascending: true })
 
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         return data.map((d) => ({
           id: d.id,
           projectId: d.project_id,
@@ -367,7 +382,14 @@ export async function getQuotationsForProject(projectId: string): Promise<Quotat
 /**
  * Retrieves quotations submitted by a specific contractor.
  */
-export async function getQuotationsByContractor(contractorId: string): Promise<Quotation[]> {
+export async function getQuotationsByContractor(
+  contractorId: string,
+  contractorAccountId?: string
+): Promise<Quotation[]> {
+  if (isDemoMode) {
+    return getDemoQuotationsByContractor(contractorId, contractorAccountId)
+  }
+
   if (isSupabaseConfigured && supabase) {
     try {
       const { data, error } = await supabase
@@ -376,7 +398,7 @@ export async function getQuotationsByContractor(contractorId: string): Promise<Q
         .eq('contractor_id', contractorId)
         .order('submitted_at', { ascending: false })
 
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         return data.map((d) => ({
           id: d.id,
           projectId: d.project_id,
@@ -410,8 +432,14 @@ export async function getQuotationsByContractor(contractorId: string): Promise<Q
  * Submits a new quotation for a project brief.
  */
 export async function submitQuotation(
-  data: Omit<Quotation, 'id' | 'status' | 'submittedAt' | 'decidedAt' | 'rejectionReason'>
+  data: Omit<Quotation, 'id' | 'status' | 'submittedAt' | 'decidedAt' | 'rejectionReason'>,
+  contractorAccountId?: string,
+  contractorProfileAccountId?: string
 ): Promise<Quotation> {
+  if (isDemoMode) {
+    return submitDemoQuotation(data, contractorAccountId, contractorProfileAccountId)
+  }
+
   const newQuotation: Quotation = {
     ...data,
     id: `quote-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
@@ -421,31 +449,35 @@ export async function submitQuotation(
   }
 
   if (isSupabaseConfigured && supabase) {
-    try {
-      const { data: inserted, error } = await supabase
-        .from('quotations')
-        .insert({
+    const { data: inserted, error } = await supabase
+      .from('quotations')
+      .upsert(
+        {
           project_id: data.projectId,
           contractor_id: data.contractorId,
           contractor_name: data.contractorName,
-          contractor_business: data.contractorBusiness,
+          contractor_business: data.contractorBusiness || null,
           total_amount: data.totalAmount,
           estimated_duration_weeks: data.estimatedDurationWeeks,
           scope_of_work: data.scopeOfWork,
-          materials_description: data.materialsDescription,
+          materials_description: data.materialsDescription || null,
           items: data.items,
-          terms_and_exclusions: data.termsAndExclusions,
+          terms_and_exclusions: data.termsAndExclusions || null,
           status: 'submitted',
-        })
-        .select()
-        .single()
+        },
+        { onConflict: 'project_id,contractor_id' }
+      )
+      .select()
+      .single()
 
-      if (!error && inserted) {
-        newQuotation.id = inserted.id
-      }
-    } catch (err) {
-      console.warn('[OLTREX] Supabase quotation insert error:', err)
+    if (error) {
+      throw new Error(`Failed to submit quotation: ${error.message}`)
     }
+
+    if (inserted) {
+      newQuotation.id = inserted.id
+    }
+    return newQuotation
   }
 
   // Update local store as well
@@ -473,6 +505,10 @@ export async function acceptQuotation(
   quotationId: string,
   projectId: string
 ): Promise<{ success: boolean; awardedContractorId: string; awardedContractorName: string }> {
+  if (isDemoMode) {
+    return acceptDemoQuotation(quotationId, projectId)
+  }
+
   // If Supabase is configured, call atomic database function accept_quotation()
   if (isSupabaseConfigured && supabase) {
     try {
@@ -532,8 +568,14 @@ export async function acceptQuotation(
  */
 export async function rejectQuotation(
   quotationId: string,
-  reason = 'Homeowner declined quotation terms.'
+  reason = 'Homeowner declined quotation terms.',
+  projectId?: string
 ): Promise<void> {
+  if (isDemoMode) {
+    rejectDemoQuotation(quotationId, projectId || '', reason)
+    return
+  }
+
   if (isSupabaseConfigured && supabase) {
     try {
       await supabase

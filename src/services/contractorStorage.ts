@@ -8,6 +8,7 @@ import type { PublicContractorProfile, ContractorProfile } from '../types/profil
 import { toPublicContractorProfile } from '../types/profile'
 import { DEMO_CONTRACTOR_PROFILE } from './profileStorage'
 import { supabase, isSupabaseConfigured } from './supabaseClient'
+import { isDemoMode } from './demoMode'
 
 const CONTRACTOR_DIRECTORY_STORAGE_KEY = 'oltrex_contractor_directory_v1'
 
@@ -139,8 +140,8 @@ export interface ContractorFilters {
 export async function searchContractors(
   filters: ContractorFilters = {}
 ): Promise<PublicContractorProfile[]> {
-  // If Supabase is configured, try querying the sanitized contractor_directory view
-  if (isSupabaseConfigured && supabase) {
+  // If Supabase is configured (and not in demo mode), try querying the sanitized contractor_directory view
+  if (!isDemoMode && isSupabaseConfigured && supabase) {
     try {
       let query = supabase.from('contractor_directory').select('*')
 

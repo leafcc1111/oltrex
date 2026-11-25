@@ -9,6 +9,8 @@ import {
   Trash2,
   LayoutGrid,
   List,
+  Globe,
+  Lock,
 } from 'lucide-react'
 import type { Project, ProjectStatus } from '../../types/project'
 import { formatAddress, formatCurrencyAmount } from '../../data/addressHelper'
@@ -18,6 +20,7 @@ interface DashboardProps {
   onSelectProject: (projectId: string) => void
   onCreateProject: () => void
   onDeleteProject: (projectId: string) => void
+  onTogglePublish?: (project: Project) => void
 }
 
 export const Dashboard: FC<DashboardProps> = ({
@@ -25,6 +28,7 @@ export const Dashboard: FC<DashboardProps> = ({
   onSelectProject,
   onCreateProject,
   onDeleteProject,
+  onTogglePublish,
 }) => {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedStatus, setSelectedStatus] = useState<string>('All')
@@ -246,15 +250,26 @@ export const Dashboard: FC<DashboardProps> = ({
                 className="group bg-white rounded-2xl border border-neutral-200 hover:border-neutral-400 transition-all p-6 flex flex-col justify-between shadow-2xs hover:shadow-xs space-y-4"
               >
                 <div>
-                  {/* Top Status & Sample Tag */}
+                  {/* Top Status & Visibility Tag */}
                   <div className="flex items-start justify-between gap-2 mb-3">
-                    <span
-                      className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider border ${getStatusBadge(
-                        project.status
-                      )}`}
-                    >
-                      {project.status}
-                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span
+                        className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider border ${getStatusBadge(
+                          project.status
+                        )}`}
+                      >
+                        {project.status}
+                      </span>
+                      <span
+                        className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider border ${
+                          project.visibility === 'published'
+                            ? 'bg-neutral-900 text-white border-neutral-900'
+                            : 'bg-neutral-100 text-neutral-600 border-neutral-200'
+                        }`}
+                      >
+                        {project.visibility === 'published' ? 'Published' : 'Private Draft'}
+                      </span>
+                    </div>
 
                     {project.isSampleData && (
                       <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-500 border border-neutral-200 font-mono">
@@ -325,7 +340,7 @@ export const Dashboard: FC<DashboardProps> = ({
                 </div>
 
                 {/* Footer Buttons */}
-                <div className="pt-3 flex items-center justify-between border-t border-neutral-100">
+                <div className="pt-3 flex items-center justify-between gap-2 border-t border-neutral-100">
                   <button
                     type="button"
                     onClick={() => onSelectProject(project.id)}
@@ -335,14 +350,40 @@ export const Dashboard: FC<DashboardProps> = ({
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setProjectToDelete(project.id)}
-                    title="Delete Project"
-                    className="p-1.5 text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    {onTogglePublish && (
+                      <button
+                        type="button"
+                        onClick={() => onTogglePublish(project)}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                          project.visibility === 'published'
+                            ? 'bg-white hover:bg-neutral-50 text-neutral-700 border border-neutral-200'
+                            : 'bg-neutral-900 hover:bg-black text-white'
+                        }`}
+                      >
+                        {project.visibility === 'published' ? (
+                          <>
+                            <Lock className="w-3 h-3 text-neutral-500" />
+                            <span>Unpublish</span>
+                          </>
+                        ) : (
+                          <>
+                            <Globe className="w-3 h-3" />
+                            <span>Publish</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setProjectToDelete(project.id)}
+                      title="Delete Project"
+                      className="p-1.5 text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
             )

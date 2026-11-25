@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import type { FC, FormEvent } from 'react'
-import { Plus, Trash2, X, Send } from 'lucide-react'
+import { Plus, Trash2, X, Send, AlertTriangle } from 'lucide-react'
 import type { Project } from '../../types/project'
 import type { ContractorProfile } from '../../types/profile'
 import type { QuotationItem } from '../../types/quotation'
 import { submitQuotation } from '../../services/quotationStorage'
 import { formatCurrencyAmount } from '../../data/addressHelper'
+import { useAuth } from '../../context/useAuth'
 
 interface SubmitQuotationModalProps {
   isOpen: boolean
   onClose: () => void
   project: Project
   contractor: ContractorProfile
+  authenticatedUserId?: string | null
   onQuotationSubmitted: () => void
 }
 
@@ -20,8 +22,15 @@ export const SubmitQuotationModal: FC<SubmitQuotationModalProps> = ({
   onClose,
   project,
   contractor,
+  authenticatedUserId,
   onQuotationSubmitted,
 }) => {
+  const { user } = useAuth()
+  const authUserId = user?.id ?? null
+  const hasPropIdentityMismatch = Boolean(
+    authenticatedUserId && authenticatedUserId !== authUserId
+  )
+  const effectiveUserId = hasPropIdentityMismatch ? null : authUserId
   const [durationWeeks, setDurationWeeks] = useState(36)
   const [scopeOfWork, setScopeOfWork] = useState(
     'Turnkey RCC framing, AAC blockwork masonry, internal gypsum plaster, concealed plumbing, and vitrified flooring.'
@@ -32,6 +41,8 @@ export const SubmitQuotationModal: FC<SubmitQuotationModalProps> = ({
   const [termsAndExclusions, setTermsAndExclusions] = useState(
     'Excludes municipal approval fees, permanent electric meter connection, and loose movable furniture. 1-year snagging defect liability warranty included.'
   )
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const [items, setItems] = useState<QuotationItem[]>([
     {
@@ -83,6 +94,22 @@ export const SubmitQuotationModal: FC<SubmitQuotationModalProps> = ({
 
   if (!isOpen) return null
 
+  const isSelfDealing = Boolean(
+    (project.ownerId && effectiveUserId && project.ownerId === effectiveUserId) ||
+    (project.ownerId && contractor.accountId && project.ownerId === contractor.accountId) ||
+    (project.ownerId && contractor.id && project.ownerId === contractor.id)
+  )
+  const isPublished = project.visibility === 'published' && !project.isSampleData
+  const isAuthenticated = Boolean(
+    effectiveUserId &&
+      effectiveUserId.trim().length > 0 &&
+      contractor.accountId &&
+      contractor.accountId.trim().length > 0
+  )
+  const isIdentityMismatch =
+    hasPropIdentityMismatch ||
+    Boolean(authUserId && contractor.accountId && authUserId !== contractor.accountId)
+
   const calculatedTotal = items.reduce((acc, it) => acc + (it.total || 0), 0)
 
   const handleAddItem = () => {
@@ -118,26 +145,43 @@ export const SubmitQuotationModal: FC<SubmitQuotationModalProps> = ({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    setSubmitError(null)
+    if (isSelfDealing || !isPublished || !isAuthenticated || isIdentityMismatch || !effectiveUserId) return
     if (items.length === 0 || calculatedTotal <= 0) return
 
-    await submitQuotation({
-      projectId: project.id,
-      projectName: project.name,
-      contractorId: contractor.id,
-      contractorName: contractor.fullName,
-      contractorBusiness: contractor.businessName,
-      contractorLicense: contractor.licenseNumber,
-      contractorSpecializations: contractor.specializations,
-      totalAmount: calculatedTotal,
-      estimatedDurationWeeks: Number(durationWeeks),
-      scopeOfWork: scopeOfWork.trim(),
-      materialsDescription: materialsDescription.trim(),
-      items,
-      termsAndExclusions: termsAndExclusions.trim(),
-    })
+    setIsSubmitting(true)
+    try {
+      await submitQuotation(
+        {
+          projectId: project.id,
+          projectName: project.name,
+          contractorId: contractor.id,
+          contractorName: contractor.fullName,
+          contractorBusiness: contractor.businessName,
+          contractorLicense: contractor.licenseNumber,
+          contractorSpecializations: contractor.specializations,
+          totalAmount: calculatedTotal,
+          estimatedDurationWeeks: Number(durationWeeks),
+          scopeOfWork: scopeOfWork.trim(),
+          materialsDescription: materialsDescription.trim(),
+          items,
+          termsAndExclusions: termsAndExclusions.trim(),
+        },
+        effectiveUserId,
+        contractor.accountId
+      )
 
-    onQuotationSubmitted()
-    onClose()
+      onQuotationSubmitted()
+      onClose()
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to submit quotation. Please check your connection or browser storage.'
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -170,6 +214,38 @@ export const SubmitQuotationModal: FC<SubmitQuotationModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+          {/* Validation & Submission Error Banners */}
+          {isSelfDealing && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+              <span>Self-dealing prohibited: You are the owner of this project brief and cannot submit a contractor proposal for your own project.</span>
+            </div>
+          )}
+          {!isPublished && (
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>Project not published: Only published marketplace projects can receive contractor quotations.</span>
+            </div>
+          )}
+          {!isAuthenticated && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+              <span>Authentication required: Please sign in with a verified contractor account before submitting a proposal.</span>
+            </div>
+          )}
+          {isIdentityMismatch && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+              <span>Account identity mismatch: the active contractor profile does not belong to the currently signed-in account.</span>
+            </div>
+          )}
+          {submitError && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+              <span>{submitError}</span>
+            </div>
+          )}
+
           {/* Contractor Identity Pill */}
           <div className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-200 flex items-center justify-between">
             <div>
@@ -342,10 +418,11 @@ export const SubmitQuotationModal: FC<SubmitQuotationModalProps> = ({
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold shadow-xs cursor-pointer transition-colors"
+              disabled={isSubmitting || isSelfDealing || !isPublished || !isAuthenticated || isIdentityMismatch || items.length === 0 || calculatedTotal <= 0}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-neutral-900 hover:bg-black disabled:bg-neutral-300 disabled:cursor-not-allowed text-white rounded-xl text-xs font-semibold shadow-xs cursor-pointer transition-colors"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>Submit Proposal</span>
+              <span>{isSubmitting ? 'Submitting...' : 'Submit Proposal'}</span>
             </button>
           </div>
         </form>

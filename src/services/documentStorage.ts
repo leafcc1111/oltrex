@@ -1,8 +1,17 @@
 import type { SiteAttachment } from '../types/project'
+import { supabase, isSupabaseConfigured } from './supabaseClient'
+import { isDemoMode } from './demoMode'
 
 const DB_NAME = 'oltrex_documents_db'
 const DB_VERSION = 1
 const STORE_NAME = 'documents'
+const STORAGE_BUCKET = 'project-attachments'
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function sanitizeFileName(name: string): string {
+  return name.replace(/[^a-zA-Z0-9._-]/g, '_')
+}
 
 export interface StoredDocumentRecord {
   id: string
@@ -98,12 +107,21 @@ function openDB(): Promise<IDBDatabase> {
   })
 }
 
+export interface SaveDocumentOptions {
+  /**
+   * When true, stores the document only in IndexedDB without uploading to Supabase Storage.
+   * Used during new project creation so attachments are synced only after the parent project row exists.
+   */
+  deferCloudUpload?: boolean
+}
+
 /**
  * Saves a real user file into IndexedDB and returns a project-ready SiteAttachment record.
  */
 export async function saveDocument(
   projectId: string,
-  file: File
+  file: File,
+  options?: SaveDocumentOptions
 ): Promise<SiteAttachment> {
   const validation = validateFile(file)
   if (!validation.isValid) {
@@ -139,6 +157,27 @@ export async function saveDocument(
     tx.onabort = () => reject(tx.error || new Error('Document save transaction was aborted.'))
   })
 
+  let storagePath: string | undefined
+  if (
+    !options?.deferCloudUpload &&
+    !isDemoMode &&
+    isSupabaseConfigured &&
+    supabase &&
+    UUID_REGEX.test(projectId)
+  ) {
+    const cloudPath = `${projectId}/public/${id}-${sanitizeFileName(file.name)}`
+    const { error } = await supabase.storage
+      .from(STORAGE_BUCKET)
+      .upload(cloudPath, file, {
+        contentType: record.mimeType,
+        upsert: true,
+      })
+    if (error) {
+      throw new Error(`Failed to upload attachment to cloud storage: ${error.message}`)
+    }
+    storagePath = cloudPath
+  }
+
   return {
     id,
     name: file.name,
@@ -147,13 +186,73 @@ export async function saveDocument(
     mimeType: record.mimeType,
     uploadedAt,
     hasLocalBlob: true,
+    storagePath,
   }
 }
 
 /**
- * Retrieves the raw Blob for previewing or downloading.
+ * Uploads any local IndexedDB attachment blobs for a newly created project once it has a cloud UUID.
  */
-export async function getDocumentBlob(id: string): Promise<Blob | null> {
+export async function syncLocalDocumentsToCloud(
+  cloudProjectId: string,
+  attachments: SiteAttachment[]
+): Promise<SiteAttachment[]> {
+  if (
+    isDemoMode ||
+    !isSupabaseConfigured ||
+    !supabase ||
+    !UUID_REGEX.test(cloudProjectId) ||
+    attachments.length === 0
+  ) {
+    return attachments
+  }
+
+  const updated: SiteAttachment[] = []
+  for (const att of attachments) {
+    if (att.storagePath) {
+      updated.push(att)
+      continue
+    }
+    const blob = await getDocumentBlob(att.id)
+    if (!blob) {
+      updated.push(att)
+      continue
+    }
+    const cloudPath = `${cloudProjectId}/public/${att.id}-${sanitizeFileName(att.name)}`
+    const { error } = await supabase.storage
+      .from(STORAGE_BUCKET)
+      .upload(cloudPath, blob, {
+        contentType: att.mimeType || blob.type || 'application/octet-stream',
+        upsert: true,
+      })
+    if (error) {
+      throw new Error(`Failed to upload attachment "${att.name}": ${error.message}`)
+    }
+    updated.push({
+      ...att,
+      storagePath: cloudPath,
+    })
+  }
+  return updated
+}
+
+/**
+ * Retrieves the raw Blob for previewing or downloading (from Supabase Storage or IndexedDB).
+ */
+export async function getDocumentBlob(id: string, storagePath?: string): Promise<Blob | null> {
+  if (!isDemoMode && isSupabaseConfigured && supabase && storagePath) {
+    try {
+      const { data, error } = await supabase.storage
+        .from(STORAGE_BUCKET)
+        .download(storagePath)
+      if (!error && data) {
+        return data
+      }
+    } catch (err) {
+      console.warn('[OLTREX] Cloud document download failed, checking local cache:', err)
+    }
+  }
+
   try {
     const db = await openDB()
     return await new Promise<Blob | null>((resolve, reject) => {
@@ -177,8 +276,12 @@ export async function getDocumentBlob(id: string): Promise<Blob | null> {
 /**
  * Downloads the stored document with its original filename.
  */
-export async function downloadDocument(id: string, fallbackName: string): Promise<boolean> {
-  const blob = await getDocumentBlob(id)
+export async function downloadDocument(
+  id: string,
+  fallbackName: string,
+  storagePath?: string
+): Promise<boolean> {
+  const blob = await getDocumentBlob(id, storagePath)
   if (!blob) {
     return false
   }
