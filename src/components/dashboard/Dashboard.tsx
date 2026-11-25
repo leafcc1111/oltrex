@@ -11,9 +11,12 @@ import {
   List,
   Globe,
   Lock,
+  Download,
+  Loader2,
 } from 'lucide-react'
 import type { Project, ProjectStatus } from '../../types/project'
 import { formatAddress, formatCurrencyAmount } from '../../data/addressHelper'
+import { downloadProjectReportPdf } from '../../utils/projectReportPdf'
 
 interface DashboardProps {
   projects: Project[]
@@ -34,6 +37,24 @@ export const Dashboard: FC<DashboardProps> = ({
   const [selectedStatus, setSelectedStatus] = useState<string>('All')
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid')
   const [projectToDelete, setProjectToDelete] = useState<string | null>(null)
+  const [downloadingProjectId, setDownloadingProjectId] = useState<string | null>(null)
+  const [downloadError, setDownloadError] = useState<{ projectId: string; message: string } | null>(null)
+
+  const handleDownloadReport = async (project: Project) => {
+    if (downloadingProjectId === project.id) return
+    setDownloadError(null)
+    setDownloadingProjectId(project.id)
+    try {
+      await downloadProjectReportPdf(project)
+    } catch (err) {
+      setDownloadError({
+        projectId: project.id,
+        message: err instanceof Error ? err.message : 'Unable to generate project PDF report.',
+      })
+    } finally {
+      setDownloadingProjectId(null)
+    }
+  }
 
   // Status Filter Options
   const statusOptions = ['All', 'In Planning', 'Permitting', 'Under Construction', 'Completed']
@@ -271,12 +292,49 @@ export const Dashboard: FC<DashboardProps> = ({
                       </span>
                     </div>
 
-                    {project.isSampleData && (
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-500 border border-neutral-200 font-mono">
-                        Demo
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {project.isSampleData && (
+                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-500 border border-neutral-200 font-mono">
+                          Demo
+                        </span>
+                      )}
+                      {project.visibility === 'published' && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            void handleDownloadReport(project)
+                          }}
+                          disabled={downloadingProjectId === project.id}
+                          title="Download Project Report"
+                          aria-label="Download Project Report"
+                          className="p-1.5 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 rounded-lg border border-transparent hover:border-neutral-200 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-wait"
+                        >
+                          {downloadingProjectId === project.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Download className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      )}
+                    </div>
                   </div>
+
+                  {downloadError?.projectId === project.id && (
+                    <div className="mb-3 px-2.5 py-1.5 rounded-lg bg-red-50 border border-red-200 text-[11px] text-red-700 flex items-center justify-between gap-2">
+                      <span>{downloadError.message}</span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setDownloadError(null)
+                        }}
+                        className="font-semibold text-red-800 hover:underline cursor-pointer shrink-0"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  )}
 
                   {/* Title & Location */}
                   <h3
