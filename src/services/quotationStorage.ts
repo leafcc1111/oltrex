@@ -6,6 +6,7 @@
 import type { Quotation } from '../types/quotation'
 import { supabase, isSupabaseConfigured } from './supabaseClient'
 import { isDemoMode } from './demoMode'
+import { markQuotationRequestSubmitted } from './quotationRequestStorage'
 import {
   getQuotationsForProject as getDemoQuotationsForProject,
   getQuotationsByContractor as getDemoQuotationsByContractor,
@@ -350,25 +351,7 @@ export async function getQuotationsForProject(
         .order('total_amount', { ascending: true })
 
       if (!error && data) {
-        return data.map((d) => ({
-          id: d.id,
-          projectId: d.project_id,
-          projectName: '',
-          contractorId: d.contractor_id,
-          contractorName: d.contractor_name,
-          contractorBusiness: d.contractor_business,
-          totalAmount: Number(d.total_amount),
-          estimatedDurationWeeks: d.estimated_duration_weeks || 0,
-          scopeOfWork: d.scope_of_work,
-          materialsDescription: d.materials_description,
-          items: d.items || [],
-          termsAndExclusions: d.terms_and_exclusions,
-          status: d.status,
-          submittedAt: d.submitted_at,
-          decidedAt: d.decided_at,
-          rejectionReason: d.rejection_reason,
-          isSampleData: false,
-        }))
+        return data.map((d) => mapCloudQuotationRow(d, { projectName: '' }))
       }
     } catch {
       // Fall through to local storage
@@ -399,25 +382,9 @@ export async function getQuotationsByContractor(
         .order('submitted_at', { ascending: false })
 
       if (!error && data) {
-        return data.map((d) => ({
-          id: d.id,
-          projectId: d.project_id,
-          projectName: d.projects?.name || 'Project',
-          contractorId: d.contractor_id,
-          contractorName: d.contractor_name,
-          contractorBusiness: d.contractor_business,
-          totalAmount: Number(d.total_amount),
-          estimatedDurationWeeks: d.estimated_duration_weeks || 0,
-          scopeOfWork: d.scope_of_work,
-          materialsDescription: d.materials_description,
-          items: d.items || [],
-          termsAndExclusions: d.terms_and_exclusions,
-          status: d.status,
-          submittedAt: d.submitted_at,
-          decidedAt: d.decided_at,
-          rejectionReason: d.rejection_reason,
-          isSampleData: false,
-        }))
+        return data.map((d) =>
+          mapCloudQuotationRow(d, { projectName: d.projects?.name || 'Project' })
+        )
       }
     } catch {
       // Fall through to local storage
@@ -428,8 +395,59 @@ export async function getQuotationsByContractor(
   return all.filter((q) => q.contractorId === contractorId)
 }
 
+function mapCloudQuotationRow(
+  row: Record<string, any>,
+  meta: {
+    projectName: string
+    contractorLicense?: string
+    contractorSpecializations?: string[]
+  }
+): Quotation {
+  const proposedBudgetRaw = row.contractor_proposed_budget
+  const proposedBudget =
+    proposedBudgetRaw !== null && proposedBudgetRaw !== undefined && !Number.isNaN(Number(proposedBudgetRaw))
+      ? Number(proposedBudgetRaw)
+      : undefined
+  const durationValRaw = row.estimated_duration_value
+  const durationVal =
+    durationValRaw !== null && durationValRaw !== undefined && !Number.isNaN(Number(durationValRaw))
+      ? Number(durationValRaw)
+      : undefined
+  const durationUnit =
+    row.estimated_duration_unit === 'weeks' || row.estimated_duration_unit === 'months'
+      ? row.estimated_duration_unit
+      : undefined
+
+  return {
+    id: row.id,
+    projectId: row.project_id,
+    projectName: meta.projectName,
+    contractorId: row.contractor_id,
+    contractorName: row.contractor_name,
+    contractorBusiness: row.contractor_business || undefined,
+    contractorLicense: meta.contractorLicense,
+    contractorSpecializations: meta.contractorSpecializations,
+    totalAmount: Number(row.total_amount),
+    contractorProposedBudget: proposedBudget,
+    estimatedDurationWeeks: row.estimated_duration_weeks || 0,
+    estimatedDurationValue: durationVal,
+    estimatedDurationUnit: durationUnit,
+    labourAvailability: Array.isArray(row.labour_availability) ? row.labour_availability : [],
+    scopeOfWork: row.scope_of_work,
+    materialsDescription: row.materials_description || undefined,
+    items: Array.isArray(row.items) ? row.items : [],
+    termsAndExclusions: row.terms_and_exclusions || undefined,
+    status: row.status,
+    submittedAt: row.submitted_at || new Date().toISOString(),
+    decidedAt: row.decided_at || undefined,
+    rejectionReason: row.rejection_reason || undefined,
+    isSampleData: false,
+  }
+}
+
 /**
- * Submits a new quotation for a project brief.
+ * Submits a new quotation for a project brief, or updates an existing pending quotation's
+ * permitted proposal terms without violating column-level UPDATE grants.
  */
 export async function submitQuotation(
   data: Omit<Quotation, 'id' | 'status' | 'submittedAt' | 'decidedAt' | 'rejectionReason'>,
@@ -437,7 +455,19 @@ export async function submitQuotation(
   contractorProfileAccountId?: string
 ): Promise<Quotation> {
   if (isDemoMode) {
-    return submitDemoQuotation(data, contractorAccountId, contractorProfileAccountId)
+    const saved = submitDemoQuotation(data, contractorAccountId, contractorProfileAccountId)
+    markQuotationRequestSubmitted(data.projectId, data.contractorId)
+    return saved
+  }
+
+  if (
+    contractorAccountId &&
+    contractorProfileAccountId &&
+    contractorAccountId !== contractorProfileAccountId
+  ) {
+    throw new Error(
+      'Account identity mismatch: contractor profile does not belong to the authenticated user.'
+    )
   }
 
   const newQuotation: Quotation = {
@@ -449,35 +479,133 @@ export async function submitQuotation(
   }
 
   if (isSupabaseConfigured && supabase) {
-    const { data: inserted, error } = await supabase
+    if (contractorAccountId !== undefined && !contractorAccountId.trim()) {
+      throw new Error('Authentication required: please sign in before submitting a quotation.')
+    }
+
+    const rowMeta = {
+      projectName: data.projectName,
+      contractorLicense: data.contractorLicense,
+      contractorSpecializations: data.contractorSpecializations,
+    }
+
+    // Update strictly the columns granted for UPDATE to authenticated contractors
+    const updateExistingQuotationTerms = async (quotationId: string): Promise<Quotation> => {
+      const updatePayload: Record<string, unknown> = {
+        total_amount: data.totalAmount,
+        estimated_duration_weeks: data.estimatedDurationWeeks,
+        scope_of_work: data.scopeOfWork,
+        materials_description: data.materialsDescription || null,
+        items: data.items,
+        terms_and_exclusions: data.termsAndExclusions || null,
+        contractor_proposed_budget:
+          typeof data.contractorProposedBudget === 'number' ? data.contractorProposedBudget : null,
+        estimated_duration_value:
+          typeof data.estimatedDurationValue === 'number' ? data.estimatedDurationValue : null,
+        estimated_duration_unit: data.estimatedDurationUnit || null,
+        labour_availability: Array.isArray(data.labourAvailability) ? data.labourAvailability : [],
+        updated_at: new Date().toISOString(),
+      }
+
+      const { data: updated, error: updateError } = await supabase!
+        .from('quotations')
+        .update(updatePayload)
+        .eq('id', quotationId)
+        .select()
+        .single()
+
+      if (updateError || !updated) {
+        throw new Error(
+          `Failed to update quotation: ${updateError?.message || 'No quotation record returned.'}`
+        )
+      }
+
+      return mapCloudQuotationRow(updated, rowMeta)
+    }
+
+    // A. Check for an existing quotation for this (project_id, contractor_id) pair
+    const { data: existing, error: lookupError } = await supabase
       .from('quotations')
-      .upsert(
-        {
-          project_id: data.projectId,
-          contractor_id: data.contractorId,
-          contractor_name: data.contractorName,
-          contractor_business: data.contractorBusiness || null,
-          total_amount: data.totalAmount,
-          estimated_duration_weeks: data.estimatedDurationWeeks,
-          scope_of_work: data.scopeOfWork,
-          materials_description: data.materialsDescription || null,
-          items: data.items,
-          terms_and_exclusions: data.termsAndExclusions || null,
-          status: 'submitted',
-        },
-        { onConflict: 'project_id,contractor_id' }
-      )
+      .select('id, status')
+      .eq('project_id', data.projectId)
+      .eq('contractor_id', data.contractorId)
+      .maybeSingle()
+
+    if (lookupError) {
+      throw new Error(`Failed to check existing quotation: ${lookupError.message}`)
+    }
+
+    if (existing?.id) {
+      if (existing.status && existing.status !== 'submitted' && existing.status !== 'under_review') {
+        throw new Error(
+          `Cannot update quotation because its current status is "${existing.status}".`
+        )
+      }
+      return updateExistingQuotationTerms(existing.id)
+    }
+
+    // B. Insert a new quotation with initial status 'submitted'
+    const { data: inserted, error: insertError } = await supabase
+      .from('quotations')
+      .insert({
+        project_id: data.projectId,
+        contractor_id: data.contractorId,
+        contractor_name: data.contractorName,
+        contractor_business: data.contractorBusiness || null,
+        total_amount: data.totalAmount,
+        contractor_proposed_budget:
+          typeof data.contractorProposedBudget === 'number' ? data.contractorProposedBudget : null,
+        estimated_duration_weeks: data.estimatedDurationWeeks,
+        estimated_duration_value:
+          typeof data.estimatedDurationValue === 'number' ? data.estimatedDurationValue : null,
+        estimated_duration_unit: data.estimatedDurationUnit || null,
+        labour_availability: Array.isArray(data.labourAvailability) ? data.labourAvailability : [],
+        scope_of_work: data.scopeOfWork,
+        materials_description: data.materialsDescription || null,
+        items: data.items,
+        terms_and_exclusions: data.termsAndExclusions || null,
+        status: 'submitted',
+      })
       .select()
       .single()
 
-    if (error) {
-      throw new Error(`Failed to submit quotation: ${error.message}`)
+    // C. Safely recover from concurrent unique constraint violation (23505) on (project_id, contractor_id)
+    if (insertError) {
+      const isUniqueViolation =
+        insertError.code === '23505' || /duplicate key value/i.test(insertError.message || '')
+      if (isUniqueViolation) {
+        const { data: conflicted, error: refetchError } = await supabase
+          .from('quotations')
+          .select('id, status')
+          .eq('project_id', data.projectId)
+          .eq('contractor_id', data.contractorId)
+          .maybeSingle()
+
+        if (refetchError || !conflicted?.id) {
+          throw new Error(
+            `Failed to resolve duplicate quotation: ${refetchError?.message || insertError.message}`
+          )
+        }
+        if (
+          conflicted.status &&
+          conflicted.status !== 'submitted' &&
+          conflicted.status !== 'under_review'
+        ) {
+          throw new Error(
+            `Cannot update quotation because its current status is "${conflicted.status}".`
+          )
+        }
+        return updateExistingQuotationTerms(conflicted.id)
+      }
+
+      throw new Error(`Failed to submit quotation: ${insertError.message}`)
     }
 
-    if (inserted) {
-      newQuotation.id = inserted.id
+    if (!inserted) {
+      throw new Error('Failed to submit quotation: no quotation record was returned.')
     }
-    return newQuotation
+
+    return mapCloudQuotationRow(inserted, rowMeta)
   }
 
   // Update local store as well
@@ -491,6 +619,7 @@ export async function submitQuotation(
     all.push(newQuotation)
   }
   saveStoredQuotations(all)
+  markQuotationRequestSubmitted(data.projectId, data.contractorId)
 
   return newQuotation
 }

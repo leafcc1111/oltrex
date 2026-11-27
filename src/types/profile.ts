@@ -118,7 +118,7 @@ export function toPublicContractorProfile(profile: ContractorProfile): PublicCon
     description: profile.description?.trim() || undefined,
     portfolioHighlights: profile.portfolioHighlights?.trim() || undefined,
     licenseNumber: profile.licenseNumber?.trim() || undefined,
-    hasDirectContactAvailable: Boolean(profile.phone || profile.email),
+    hasDirectContactAvailable: false,
     isSampleData: profile.isSampleData,
   }
 }

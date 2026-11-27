@@ -4,7 +4,10 @@
  * Preserves strict privacy: direct phone and email are never exposed publicly.
  */
 
-import type { PublicContractorProfile, ContractorProfile } from '../types/profile'
+import type {
+  PublicContractorProfile,
+  ContractorProfile,
+} from '../types/profile'
 import { toPublicContractorProfile } from '../types/profile'
 import { DEMO_CONTRACTOR_PROFILE } from './profileStorage'
 import { supabase, isSupabaseConfigured } from './supabaseClient'
@@ -175,7 +178,7 @@ export async function searchContractors(
           description: d.description,
           portfolioHighlights: d.portfolio_highlights,
           licenseNumber: d.license_number,
-          hasDirectContactAvailable: true,
+          hasDirectContactAvailable: false,
           isSampleData: false,
         }))
       }

@@ -7,6 +7,7 @@ import {
   AlertCircle,
   ChevronDown,
   ChevronUp,
+  Users,
 } from 'lucide-react'
 import type { Project } from '../../types/project'
 import type { Quotation } from '../../types/quotation'
@@ -215,8 +216,27 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
             const isAccepted = q.status === 'accepted'
             const isRejected = q.status === 'rejected'
             const isExpanded = expandedQuoteId === q.id
-            const diffFromBudget = (project.targetBudget || 0) - q.totalAmount
-            const isUnderBudget = diffFromBudget >= 0
+            const currencyCode = project.currency?.code || 'INR'
+            const hasProposedBudget =
+              typeof q.contractorProposedBudget === 'number' && !Number.isNaN(q.contractorProposedBudget)
+            const targetBudget = project.targetBudget || 0
+            const comparisonAmount = hasProposedBudget ? q.contractorProposedBudget! : null
+            const diffFromBudget =
+              comparisonAmount !== null && targetBudget > 0 ? targetBudget - comparisonAmount : null
+            const isUnderBudget = diffFromBudget !== null && diffFromBudget >= 0
+            const durationDisplay =
+              q.estimatedDurationValue && q.estimatedDurationUnit
+                ? `${q.estimatedDurationValue} ${
+                    q.estimatedDurationUnit === 'months'
+                      ? q.estimatedDurationValue === 1
+                        ? 'Month'
+                        : 'Months'
+                      : q.estimatedDurationValue === 1
+                      ? 'Week'
+                      : 'Weeks'
+                  }`
+                : `${q.estimatedDurationWeeks} Weeks`
+            const labourList = Array.isArray(q.labourAvailability) ? q.labourAvailability : []
 
             return (
               <div
@@ -273,40 +293,51 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
                     </div>
 
                     {/* Financial & Duration Snapshot */}
-                    <div className="flex flex-wrap items-center gap-4 sm:gap-6 lg:text-right">
+                    <div className="flex flex-wrap items-center gap-4 sm:gap-5 lg:text-right">
                       <div>
                         <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-400 block">
-                          Quoted Amount
+                          Proposed Budget
                         </span>
                         <span className="text-xl font-bold text-neutral-900 font-mono">
-                          {formatCurrencyAmount(q.totalAmount, project.currency.code || 'INR')}
+                          {hasProposedBudget
+                            ? formatCurrencyAmount(q.contractorProposedBudget!, currencyCode)
+                            : '—'}
                         </span>
-                        {project.targetBudget ? (
+                        {diffFromBudget !== null ? (
                           <span
                             className={`text-[11px] block font-mono ${
                               isUnderBudget ? 'text-neutral-700' : 'text-neutral-500'
                             }`}
                           >
                             {isUnderBudget
-                              ? `${formatCurrencyAmount(diffFromBudget, project.currency.code || 'INR')} under target`
-                              : `${formatCurrencyAmount(Math.abs(diffFromBudget), project.currency.code || 'INR')} over target`}
+                              ? `${formatCurrencyAmount(diffFromBudget, currencyCode)} under target`
+                              : `${formatCurrencyAmount(Math.abs(diffFromBudget), currencyCode)} over target`}
                           </span>
                         ) : null}
                       </div>
 
                       <div className="pl-4 border-l border-neutral-200">
                         <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-400 block">
-                          Duration
+                          BOQ Total
+                        </span>
+                        <span className="text-sm font-bold text-neutral-800 font-mono">
+                          {formatCurrencyAmount(q.totalAmount, currencyCode)}
+                        </span>
+                      </div>
+
+                      <div className="pl-4 border-l border-neutral-200">
+                        <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-400 block">
+                          Expected Completion
                         </span>
                         <span className="text-sm font-bold text-neutral-900 font-mono">
-                          {q.estimatedDurationWeeks} Weeks
+                          {durationDisplay}
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Summary Scope & Materials Row */}
-                  <div className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Summary Scope, Materials & Labour Availability Row */}
+                  <div className="pt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                       <h4 className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
                         Scope of Work
@@ -318,11 +349,32 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
 
                     <div>
                       <h4 className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
-                        Materials & Brand Specifications
+                        Materials &amp; Brand Specifications
                       </h4>
                       <p className="text-xs text-neutral-600 leading-relaxed">
-                        {q.materialsDescription || 'Standard BIS compliant civil construction materials.'}
+                        {q.materialsDescription || '—'}
                       </p>
+                    </div>
+
+                    <div>
+                      <h4 className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1 flex items-center gap-1">
+                        <Users className="w-3 h-3 text-neutral-400" />
+                        <span>Labour Availability</span>
+                      </h4>
+                      {labourList.length === 0 ? (
+                        <p className="text-xs text-neutral-500">Not specified</p>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {labourList.map((entry, idx) => (
+                            <span
+                              key={entry.id || idx}
+                              className="px-2 py-0.5 bg-neutral-50 border border-neutral-200 rounded text-[11px] text-neutral-800 font-medium"
+                            >
+                              {entry.category}: <strong className="font-mono">{entry.count}</strong>
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -336,27 +388,18 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
                       {isExpanded ? (
                         <>
                           <ChevronUp className="w-3.5 h-3.5" />
-                          <span>Hide Schedule of Rates ({q.items.length} items)</span>
+                          <span>Hide BOQ Details ({q.items.length} items)</span>
                         </>
                       ) : (
                         <>
                           <ChevronDown className="w-3.5 h-3.5" />
-                          <span>Inspect Schedule of Rates ({q.items.length} items)</span>
+                          <span>Inspect BOQ Details ({q.items.length} items)</span>
                         </>
                       )}
                     </button>
 
-                    {/* Contact Contractor Placeholder + Action Buttons */}
+                    {/* Action Buttons */}
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        disabled
-                        aria-disabled="true"
-                        className="px-3 py-1.5 bg-neutral-100 text-neutral-400 border border-neutral-200 rounded-lg text-xs font-medium cursor-not-allowed select-none"
-                      >
-                        Contact Contractor — Coming Soon
-                      </button>
-
                       {!isDemoMode && !isAwarded && q.status === 'submitted' && (
                         <>
                           <button
@@ -390,26 +433,24 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
                         <table className="w-full text-left text-xs">
                           <thead className="bg-neutral-50 text-neutral-500 border-b border-neutral-200 font-medium">
                             <tr>
-                              <th className="py-2.5 px-3">Item & Description</th>
-                              <th className="py-2.5 px-3">Category</th>
+                              <th className="py-2.5 px-3">Item</th>
                               <th className="py-2.5 px-3 text-right">Quantity</th>
-                              <th className="py-2.5 px-3 text-right">Unit Rate</th>
-                              <th className="py-2.5 px-3 text-right">Subtotal</th>
+                              <th className="py-2.5 px-3 text-right">Unit</th>
+                              <th className="py-2.5 px-3 text-right">Rate</th>
+                              <th className="py-2.5 px-3 text-right">Amount</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-neutral-100 text-neutral-900">
                             {q.items.map((item, i) => (
                               <tr key={item.id || i} className="hover:bg-neutral-50/50">
                                 <td className="py-2.5 px-3 font-medium max-w-xs">{item.description}</td>
-                                <td className="py-2.5 px-3 text-neutral-500 text-[11px]">{item.category}</td>
+                                <td className="py-2.5 px-3 text-right font-mono">{item.quantity}</td>
+                                <td className="py-2.5 px-3 text-right text-neutral-600">{item.unit}</td>
                                 <td className="py-2.5 px-3 text-right font-mono">
-                                  {item.quantity} {item.unit}
-                                </td>
-                                <td className="py-2.5 px-3 text-right font-mono">
-                                  {formatCurrencyAmount(item.unitRate, project.currency.code || 'INR')}
+                                  {formatCurrencyAmount(item.unitRate, currencyCode)}
                                 </td>
                                 <td className="py-2.5 px-3 text-right font-mono font-bold">
-                                  {formatCurrencyAmount(item.total, project.currency.code || 'INR')}
+                                  {formatCurrencyAmount(item.total, currencyCode)}
                                 </td>
                               </tr>
                             ))}
@@ -439,7 +480,12 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
         message={`Are you sure you want to award this contract to "${
           quoteToAccept?.contractorBusiness || quoteToAccept?.contractorName
         }" for ${
-          quoteToAccept ? formatCurrencyAmount(quoteToAccept.totalAmount, project.currency.code || 'INR') : ''
+          quoteToAccept
+            ? formatCurrencyAmount(
+                quoteToAccept.contractorProposedBudget ?? quoteToAccept.totalAmount,
+                project.currency.code || 'INR'
+              )
+            : ''
         }? This will officially bind the contractor to the project and advance project status to "Under Construction".`}
         confirmText="Confirm & Award Contract"
         isDestructive={false}

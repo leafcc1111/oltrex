@@ -23,7 +23,7 @@ interface ContractorDirectoryScreenProps {
 }
 
 export const ContractorDirectoryScreen: FC<ContractorDirectoryScreenProps> = ({
-  onNavigateToProjects,
+  onNavigateToProjects: _onNavigateToProjects,
 }) => {
   const [contractors, setContractors] = useState<PublicContractorProfile[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -271,12 +271,6 @@ export const ContractorDirectoryScreen: FC<ContractorDirectoryScreenProps> = ({
       <PublicContractorModal
         contractor={selectedContractor}
         onClose={() => setSelectedContractor(null)}
-        onRequestQuotation={() => {
-          setSelectedContractor(null)
-          if (onNavigateToProjects) {
-            onNavigateToProjects()
-          }
-        }}
       />
     </div>
   )
