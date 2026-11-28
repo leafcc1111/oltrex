@@ -1,6 +1,6 @@
 export type ProjectStatus = 'In Planning' | 'Permitting' | 'Under Construction' | 'Completed'
 
-export type HouseType = 
+export type HouseType =
   | 'Detached single-family house'
   | 'Semi-detached house'
   | 'Townhouse / row house'
@@ -9,6 +9,7 @@ export type HouseType =
   | 'Multi-generational house'
   | 'Courtyard house'
   | 'Compact home'
+  | ''
 
 export type ArchitecturalStyle =
   | 'Modern minimalist'
@@ -17,6 +18,7 @@ export type ArchitecturalStyle =
   | 'Traditional'
   | 'Industrial'
   | 'Mediterranean'
+  | ''
 
 export interface ProjectAddress {
   countryCode: string
@@ -68,26 +70,29 @@ export interface SiteAttachment {
   name: string
   size: string
   type: string
+  mimeType?: string
   uploadedAt: string
+  hasLocalBlob?: boolean
+  storagePath?: string
 }
 
 export interface PlotDetails {
-  area: number
-  unit: 'sq. ft.' | 'sq. m.'
+  area?: number
+  unit?: 'sq. ft.' | 'sq. m.'
   length?: number
   width?: number
-  shape: 'Rectangular' | 'Square' | 'Irregular' | 'Corner Plot' | 'Other'
-  facing: 'North' | 'South' | 'East' | 'West' | 'North-East' | 'North-West' | 'South-East' | 'South-West'
-  roadFacingSide: string
-  roadAccessType: string
-  landType: 'Residential' | 'Agricultural' | 'Mixed-Use' | 'Commercial' | 'Other' | 'Unknown'
-  ownershipStatus: 'Owned' | 'Leased' | 'In Process of Purchase' | 'Not Acquired Yet'
-  terrain: 'Flat / Level' | 'Gently Sloped' | 'Steep Hillside' | 'Uneven / Contoured' | 'Unknown'
-  soilInfo: 'Known' | 'Unknown' | 'Assessment Report Available'
+  shape?: 'Rectangular' | 'Square' | 'Irregular' | 'Corner Plot' | 'Other' | ''
+  facing?: 'North' | 'South' | 'East' | 'West' | 'North-East' | 'North-West' | 'South-East' | 'South-West' | ''
+  roadFacingSide?: string
+  roadAccessType?: string
+  landType?: 'Residential' | 'Agricultural' | 'Mixed-Use' | 'Commercial' | 'Other' | 'Unknown' | ''
+  ownershipStatus?: 'Owned' | 'Leased' | 'In Process of Purchase' | 'Not Acquired Yet' | ''
+  terrain?: 'Flat / Level' | 'Gently Sloped' | 'Steep Hillside' | 'Uneven / Contoured' | 'Unknown' | ''
+  soilInfo?: 'Known' | 'Unknown' | 'Assessment Report Available' | ''
   soilNotes?: string
-  drainage: 'Well-drained' | 'Moderate' | 'Prone to Waterlogging' | 'Unknown'
-  waterAvailability: 'Municipal Connection Available' | 'Borewell on Site' | 'Water Tanker Required' | 'Connection Pending'
-  electricityAvailability: '3-Phase Grid Connected' | 'Single-Phase Grid Connected' | 'Nearby Transformer / Pole' | 'Off-Grid / Solar Required' | 'Pending Connection'
+  drainage?: 'Well-drained' | 'Moderate' | 'Prone to Waterlogging' | 'Unknown' | ''
+  waterAvailability?: 'Municipal Connection Available' | 'Borewell on Site' | 'Water Tanker Required' | 'Connection Pending' | ''
+  electricityAvailability?: '3-Phase Grid Connected' | 'Single-Phase Grid Connected' | 'Nearby Transformer / Pole' | 'Off-Grid / Solar Required' | 'Pending Connection' | ''
   attachments?: SiteAttachment[]
   // Legacy compatibility fields
   dimensions?: string
@@ -139,6 +144,8 @@ export interface Milestone {
   phase: string
   status: 'Completed' | 'In Progress' | 'Upcoming'
   targetDate: string
+  actualCompletionDate?: string
+  progressPercent?: number
   notes?: string
 }
 
@@ -150,7 +157,29 @@ export interface TeamMember {
   email: string
   phone: string
   status: 'Active' | 'Consulting'
+  category?: 'professional' | 'contractor' | 'labour'
+  dailyWageRate?: number
+  trade?: string
+  notes?: string
 }
+
+export interface LabourPayment {
+  id: string
+  projectId: string
+  teamMemberId: string
+  teamMemberName: string
+  amount: number
+  paymentDate: string
+  periodStart?: string
+  periodEnd?: string
+  daysWorked?: number
+  paymentStatus: 'Paid' | 'Pending' | 'Approved'
+  paymentMethod: string
+  referenceNotes?: string
+  createdAt?: string
+}
+
+export type ProjectVisibility = 'draft' | 'published' | 'archived'
 
 export interface Project {
   id: string
@@ -163,7 +192,7 @@ export interface Project {
   architecturalStyle: ArchitecturalStyle
   floorsConfig: FloorConfig[]
   plotDetails: PlotDetails
-  targetBudget: number
+  targetBudget?: number
   currency: CurrencyConfig
   budgetCategories: BudgetCategory[]
   budgetLineItems: BudgetLineItem[]
@@ -173,6 +202,11 @@ export interface Project {
   updatedAt: string
   targetCompletionDate?: string
   isSampleData?: boolean
+  visibility?: ProjectVisibility
+  publishedAt?: string
+  awardedContractorId?: string
+  awardedContractorName?: string
+  ownerId?: string
 
   // Legacy fallback fields for backwards compatibility with prior prototypes
   referenceCode?: string

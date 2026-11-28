@@ -1,66 +1,105 @@
 import { useState, useRef } from 'react'
 import type { FC, FormEvent } from 'react'
-import { 
-  ArrowLeft, 
-  ArrowRight, 
-  Check, 
-  Plus, 
-  Trash2, 
-  Upload, 
-  ShieldCheck, 
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Plus,
+  Trash2,
+  Upload,
+  ShieldCheck,
   FileText,
-  X,
-  Edit2
+  Edit2,
+  Eye,
+  Download,
+  AlertCircle
 } from 'lucide-react'
-import type { 
-  HouseType, 
-  ArchitecturalStyle, 
-  Project, 
-  PlotDetails, 
-  FloorConfig, 
-  RoomType, 
-  RoomItem, 
+import type {
+  HouseType,
+  ArchitecturalStyle,
+  Project,
+  PlotDetails,
+  FloorConfig,
+  RoomType,
+  RoomItem,
   SiteAttachment
 } from '../../types/project'
-import { 
-  getAllCountries, 
-  getStatesForCountry, 
-  getCitiesForState, 
+import {
+  getAllCountries,
+  getStatesForCountry,
+  getCitiesForState,
   getCountryName,
   getStateName,
-  getPostalLabel, 
-  validatePostalCode, 
+  getPostalLabel,
+  validatePostalCode,
   formatAddress,
   SUPPORTED_CURRENCIES
 } from '../../data/addressHelper'
 import { DEFAULT_BUDGET_CATEGORIES } from '../../data/budgetCategories'
 import { SearchableSelect } from '../common/SearchableSelect'
 import { handleEnterKeyNavigation } from '../../utils/keyboardNav'
+import { InfoButton } from '../common/InfoButton'
+import { PLANNING_GUIDANCE } from '../../data/planningGuidance'
+import { ConfirmModal } from '../common/ConfirmModal'
+import { DocumentPreviewModal } from '../common/DocumentPreviewModal'
+import {
+  saveDocument,
+  validateFile,
+  downloadDocument,
+  deleteStoredDocument,
+  deleteProjectDocuments
+} from '../../services/documentStorage'
+import { generateProjectUuid } from '../../services/projectStorageSync'
+import { useModalScrollLock } from '../../utils/modalScrollLock'
+import { calculateBuildingProgram } from '../../utils/roomCalculations'
+import { formatPlotAreaDisplay, formatDimensionsDisplay } from '../../utils/projectFormatting'
+import { hasUnsavedProjectChanges } from '../../utils/projectChangeDetection'
 
 interface CreateProjectWizardProps {
   onCancel: () => void
-  onProjectCreated: (project: Project) => void
+  onProjectCreated: (project: Project) => void | Promise<void>
+  initialProject?: Project | null
 }
 
-const HOUSE_TYPES: { type: HouseType; description: string; tag: string }[] = [
-  { type: 'Detached single-family house', description: 'Standalone residential home with private setback perimeters on all sides.', tag: 'Private' },
-  { type: 'Bungalow', description: 'Low-profile or single/double level expansive home with wide verandas and gardens.', tag: 'Spacious' },
-  { type: 'Courtyard house', description: 'Inward-oriented residence organized around central courtyards, trees and water kunds.', tag: 'Heritage' },
-  { type: 'Duplex', description: 'Two vertical residential units connected by internal double-height stairs.', tag: 'Multi-level' },
-  { type: 'Townhouse / row house', description: 'Multi-story urban home sharing side boundary or party walls.', tag: 'Urban' },
-  { type: 'Semi-detached house', description: 'Paired single-family home joined to another on one side boundary.', tag: 'Semi-private' },
-  { type: 'Multi-generational house', description: 'Zoned wings accommodating elderly parents, adult children and family spaces.', tag: 'Family' },
-  { type: 'Compact home', description: 'Optimized high-efficiency footprint for smaller or constrained urban parcels.', tag: 'Efficient' },
+const HOUSE_TYPES: { type: HouseType; tag: string }[] = [
+  { type: 'Detached single-family house', tag: 'Private' },
+  { type: 'Bungalow', tag: 'Spacious' },
+  { type: 'Courtyard house', tag: 'Heritage' },
+  { type: 'Duplex', tag: 'Multi-level' },
+  { type: 'Townhouse / row house', tag: 'Urban' },
+  { type: 'Semi-detached house', tag: 'Semi-private' },
+  { type: 'Multi-generational house', tag: 'Family' },
+  { type: 'Compact home', tag: 'Efficient' },
 ]
 
-const ARCHITECTURAL_STYLES: { style: ArchitecturalStyle; description: string }[] = [
-  { style: 'Modern minimalist', description: 'Pure geometric massing, exposed board-formed concrete, clean planes and frameless glass.' },
-  { style: 'Contemporary', description: 'Dynamic spatial flow, sustainable materials, integrated solar shading and layered terraces.' },
-  { style: 'Traditional', description: 'Vernacular regional architecture, courtyards, carved stone or timber pillars, and sloped clay roofs.' },
-  { style: 'Scandinavian', description: 'Light timber framing, warm minimalist interiors, expansive thermal glazing and Passivhaus standards.' },
-  { style: 'Industrial', description: 'Exposed structural steel, high ceilings, brick masonry, polished concrete and steel mullions.' },
-  { style: 'Mediterranean', description: 'Textured lime plaster, stone arches, terracotta tile roofs, and drought-tolerant courtyard gardens.' },
+const ARCHITECTURAL_STYLES: ArchitecturalStyle[] = [
+  'Modern minimalist',
+  'Contemporary',
+  'Traditional',
+  'Scandinavian',
+  'Industrial',
+  'Mediterranean',
 ]
+
+const TYPOLOGY_GUIDANCE_MAP: Record<string, string> = {
+  'Detached single-family house': 'typology_detached',
+  'Semi-detached house': 'typology_semi_detached',
+  'Townhouse / row house': 'typology_townhouse',
+  'Duplex': 'typology_duplex',
+  'Bungalow': 'typology_bungalow',
+  'Multi-generational house': 'typology_multi_gen',
+  'Courtyard house': 'typology_courtyard',
+  'Compact home': 'typology_compact',
+}
+
+const STYLE_GUIDANCE_MAP: Record<string, string> = {
+  'Modern minimalist': 'style_modern_minimalist',
+  'Contemporary': 'style_contemporary',
+  'Scandinavian': 'style_scandinavian',
+  'Traditional': 'style_traditional',
+  'Industrial': 'style_industrial',
+  'Mediterranean': 'style_mediterranean',
+}
 
 const ROOM_TYPE_OPTIONS: RoomType[] = [
   'Bedroom',
@@ -82,92 +121,129 @@ const ROOM_TYPE_OPTIONS: RoomType[] = [
 export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
   onCancel,
   onProjectCreated,
+  initialProject,
 }) => {
+  const isEditing = Boolean(initialProject)
   const [currentStep, setCurrentStep] = useState<number>(1)
   const totalSteps = 4
   const formRef = useRef<HTMLDivElement>(null)
 
   // STEP 1: IDENTITY & STRUCTURED ADDRESS
-  const [name, setName] = useState('')
-  const [clientName, setClientName] = useState('')
-  const [description, setDescription] = useState('')
-  const [countryCode, setCountryCode] = useState('IN')
-  const [countryName, setCountryName] = useState('India')
-  const [stateCode, setStateCode] = useState('MH')
-  const [stateName, setStateName] = useState('Maharashtra')
-  const [city, setCity] = useState('Alibaug')
+  const [name, setName] = useState(initialProject?.name || '')
+  const [clientName, setClientName] = useState(initialProject?.clientName || '')
+  const [description, setDescription] = useState(initialProject?.description || '')
+  const [countryCode, setCountryCode] = useState(initialProject?.address?.countryCode || '')
+  const [countryName, setCountryName] = useState(initialProject?.address?.countryName || '')
+  const [stateCode, setStateCode] = useState(initialProject?.address?.stateCode || '')
+  const [stateName, setStateName] = useState(initialProject?.address?.stateName || '')
+  const [city, setCity] = useState(initialProject?.address?.city || '')
   const [isManualCity, setIsManualCity] = useState(false)
-  const [locality, setLocality] = useState('')
-  const [streetAddress, setStreetAddress] = useState('')
-  const [postalCode, setPostalCode] = useState('402201')
+  const [locality, setLocality] = useState(initialProject?.address?.locality || '')
+  const [streetAddress, setStreetAddress] = useState(initialProject?.address?.streetAddress || '')
+  const [postalCode, setPostalCode] = useState(initialProject?.address?.postalCode || '')
 
   // STEP 2: PLOT & SITE DETAILS
-  const [plotArea, setPlotArea] = useState<number>(6000)
-  const [plotUnit, setPlotUnit] = useState<'sq. ft.' | 'sq. m.'>('sq. ft.')
-  const [plotLength, setPlotLength] = useState<number | ''>(80)
-  const [plotWidth, setPlotWidth] = useState<number | ''>(75)
-  const [plotShape, setPlotShape] = useState<PlotDetails['shape']>('Rectangular')
-  const [facing, setFacing] = useState<PlotDetails['facing']>('North')
-  const [roadFacingSide, setRoadFacingSide] = useState('North')
-  const [roadAccessType, setRoadAccessType] = useState('30 ft asphalt road')
-  const [landType, setLandType] = useState<PlotDetails['landType']>('Residential')
-  const [ownershipStatus, setOwnershipStatus] = useState<PlotDetails['ownershipStatus']>('Owned')
-  const [terrain, setTerrain] = useState<PlotDetails['terrain']>('Flat / Level')
-  const [soilInfo, setSoilInfo] = useState<PlotDetails['soilInfo']>('Known')
-  const [soilNotes, setSoilNotes] = useState('Standard clay loam with sound bearing capacity')
-  const [drainage, setDrainage] = useState<PlotDetails['drainage']>('Well-drained')
-  const [waterAvailability, setWaterAvailability] = useState<PlotDetails['waterAvailability']>('Municipal Connection Available')
-  const [electricityAvailability, setElectricityAvailability] = useState<PlotDetails['electricityAvailability']>('3-Phase Grid Connected')
-  const [attachments, setAttachments] = useState<SiteAttachment[]>([
-    { id: 'mock-att-1', name: 'Site_Boundary_Survey.pdf', size: '2.4 MB', type: 'application/pdf', uploadedAt: '2026-03-20' }
-  ])
+  const [plotArea, setPlotArea] = useState<number | ''>(
+    initialProject ? (initialProject.plotDetails?.area || initialProject.plotDetails?.areaSqFt || '') : ''
+  )
+  const [plotUnit, setPlotUnit] = useState<'sq. ft.' | 'sq. m.'>(
+    initialProject?.plotDetails?.unit || 'sq. ft.'
+  )
+  const [plotLength, setPlotLength] = useState<number | ''>(
+    initialProject?.plotDetails?.length ?? ''
+  )
+  const [plotWidth, setPlotWidth] = useState<number | ''>(
+    initialProject?.plotDetails?.width ?? ''
+  )
+  const [plotShape, setPlotShape] = useState<PlotDetails['shape'] | ''>(
+    initialProject?.plotDetails?.shape || ''
+  )
+  const [facing, setFacing] = useState<PlotDetails['facing'] | ''>(
+    initialProject?.plotDetails?.facing || ''
+  )
+  const [roadFacingSide, setRoadFacingSide] = useState(
+    initialProject?.plotDetails?.roadFacingSide || ''
+  )
+  const [roadAccessType, setRoadAccessType] = useState(
+    initialProject?.plotDetails?.roadAccessType || ''
+  )
+  const [landType, setLandType] = useState<PlotDetails['landType'] | ''>(
+    initialProject?.plotDetails?.landType || ''
+  )
+  const [ownershipStatus, setOwnershipStatus] = useState<PlotDetails['ownershipStatus'] | ''>(
+    initialProject?.plotDetails?.ownershipStatus || ''
+  )
+  const [terrain, setTerrain] = useState<PlotDetails['terrain'] | ''>(
+    initialProject?.plotDetails?.terrain || ''
+  )
+  const [soilInfo, setSoilInfo] = useState<PlotDetails['soilInfo'] | ''>(
+    initialProject?.plotDetails?.soilInfo || ''
+  )
+  const [soilNotes, setSoilNotes] = useState(
+    initialProject?.plotDetails?.soilNotes || ''
+  )
+  const [drainage, setDrainage] = useState<PlotDetails['drainage'] | ''>(
+    initialProject?.plotDetails?.drainage || ''
+  )
+  const [waterAvailability, setWaterAvailability] = useState<PlotDetails['waterAvailability'] | ''>(
+    initialProject?.plotDetails?.waterAvailability || ''
+  )
+  const [electricityAvailability, setElectricityAvailability] = useState<PlotDetails['electricityAvailability'] | ''>(
+    initialProject?.plotDetails?.electricityAvailability || ''
+  )
+  const [attachments, setAttachments] = useState<SiteAttachment[]>(
+    initialProject?.plotDetails?.attachments || []
+  )
 
   // STEP 3: HOUSE CONFIGURATION & ROOM PLANNING
-  const [houseType, setHouseType] = useState<HouseType>('Detached single-family house')
-  const [architecturalStyle, setArchitecturalStyle] = useState<ArchitecturalStyle>('Contemporary')
-  
+  const [houseType, setHouseType] = useState<HouseType | ''>(
+    initialProject?.houseType || ''
+  )
+  const [architecturalStyle, setArchitecturalStyle] = useState<ArchitecturalStyle | ''>(
+    initialProject?.architecturalStyle || ''
+  )
+
   // Floor-by-floor configuration
-  const [floors, setFloors] = useState<FloorConfig[]>([
-    {
-      id: 'fl-init-1',
-      floorKey: 'ground',
-      name: 'Ground Floor',
-      rooms: [
-        { id: 'r-1', type: 'Living room', customName: 'Formal Living Room', quantity: 1, lengthFt: 22, widthFt: 18 },
-        { id: 'r-2', type: 'Dining room', customName: 'Dining Room', quantity: 1, lengthFt: 16, widthFt: 14 },
-        { id: 'r-3', type: 'Kitchen', customName: 'Modular Kitchen', quantity: 1, lengthFt: 14, widthFt: 12 },
-        { id: 'r-4', type: 'Bedroom', customName: 'Guest Bedroom', quantity: 1, lengthFt: 16, widthFt: 14 },
-        { id: 'r-5', type: 'Attached bathroom', customName: 'Guest Bath', quantity: 1, lengthFt: 9, widthFt: 7 },
-        { id: 'r-6', type: 'Common bathroom', customName: 'Powder Room', quantity: 1, lengthFt: 7, widthFt: 5 },
-        { id: 'r-7', type: 'Parking', customName: '2-Car Covered Portico', quantity: 1, lengthFt: 24, widthFt: 18 },
-      ],
-    },
-    {
-      id: 'fl-init-2',
-      floorKey: 'first',
-      name: 'First Floor',
-      rooms: [
-        { id: 'rm-8', type: 'Bedroom', customName: 'Primary Master Suite', quantity: 1, lengthFt: 22, widthFt: 18 },
-        { id: 'rm-9', type: 'Attached bathroom', customName: 'Master Ensuite with Sunken Tub', quantity: 1, lengthFt: 12, widthFt: 10 },
-        { id: 'rm-10', type: 'Bedroom', customName: 'Children Bedroom', quantity: 1, lengthFt: 16, widthFt: 15 },
-        { id: 'rm-11', type: 'Attached bathroom', customName: 'Ensuite Bath', quantity: 1, lengthFt: 9, widthFt: 7 },
-        { id: 'rm-12', type: 'Family lounge', customName: 'Private Family Lounge', quantity: 1, lengthFt: 16, widthFt: 14 },
-        { id: 'rm-13', type: 'Balcony', customName: 'Covered Balcony Deck', quantity: 1, lengthFt: 20, widthFt: 8 },
-      ],
-    },
-  ])
+  const [floors, setFloors] = useState<FloorConfig[]>(
+    initialProject?.floorsConfig || []
+  )
 
   // New room modal / inline addition state
   const [activeFloorIndex, setActiveFloorIndex] = useState<number>(0)
-  const [newRoomType, setNewRoomType] = useState<RoomType>('Bedroom')
+  const [newRoomType, setNewRoomType] = useState<RoomType | ''>('')
   const [newRoomName, setNewRoomName] = useState('')
   const [newRoomLength, setNewRoomLength] = useState<number | ''>('')
   const [newRoomWidth, setNewRoomWidth] = useState<number | ''>('')
+  const [newRoomQuantity, setNewRoomQuantity] = useState<number>(1)
   const [editingRoom, setEditingRoom] = useState<{ floorIdx: number; room: RoomItem } | null>(null)
 
   // STEP 4: REVIEW & TARGET BUDGET
-  const [targetBudget, setTargetBudget] = useState<number>(25000000)
-  const [selectedCurrencyCode, setSelectedCurrencyCode] = useState<string>('INR')
+  const [targetBudget, setTargetBudget] = useState<number | ''>(
+    initialProject ? (initialProject.targetBudget || initialProject.budget || '') : ''
+  )
+  const [selectedCurrencyCode, setSelectedCurrencyCode] = useState<string>(
+    initialProject?.currency?.code || 'INR'
+  )
+
+  // Permanent project UUID for this wizard session (retained across all steps and retries)
+  const [sessionProjectId] = useState<string>(() =>
+    initialProject ? initialProject.id : generateProjectUuid()
+  )
+  const projectIdRef = useRef<string>(sessionProjectId)
+
+  // Modals & Protection State
+  const [showDiscardModal, setShowDiscardModal] = useState(false)
+  const [floorToDelete, setFloorToDelete] = useState<number | null>(null)
+  const [roomToDelete, setRoomToDelete] = useState<{ floorIdx: number; roomId: string } | null>(null)
+  const [attachmentToDelete, setAttachmentToDelete] = useState<SiteAttachment | null>(null)
+  const [previewAttachment, setPreviewAttachment] = useState<SiteAttachment | null>(null)
+  const [uploadError, setUploadError] = useState<string | null>(null)
+  const [isUploading, setIsUploading] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  useModalScrollLock(Boolean(editingRoom))
 
   // Validation errors
   const [errors, setErrors] = useState<{ [key: string]: string }>({})
@@ -179,16 +255,16 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
     sub: c.code,
   }))
 
-  const stateOptions = getStatesForCountry(countryCode).map((s) => ({
+  const stateOptions = countryCode ? getStatesForCountry(countryCode).map((s) => ({
     value: s.code,
     label: s.name,
     sub: s.code,
-  }))
+  })) : []
 
-  const cityOptions = getCitiesForState(countryCode, stateCode).map((c) => ({
+  const cityOptions = (countryCode && stateCode) ? getCitiesForState(countryCode, stateCode).map((c) => ({
     value: c.name,
     label: c.name,
-  }))
+  })) : []
 
   // Auto-calculate plot area when length & width entered
   const handleDimensionChange = (len: number | '', wid: number | '') => {
@@ -203,42 +279,23 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
   const handleCountryChange = (newCode: string) => {
     setCountryCode(newCode)
     setCountryName(getCountryName(newCode))
-    
-    // Reset state & city
-    const states = getStatesForCountry(newCode)
-    if (states.length > 0) {
-      setStateCode(states[0].code)
-      setStateName(states[0].name)
-      const cities = getCitiesForState(newCode, states[0].code)
-      if (cities.length > 0) {
-        setCity(cities[0].name)
-        setIsManualCity(false)
-      } else {
-        setCity('')
-        setIsManualCity(true)
-      }
-    } else {
-      setStateCode('')
-      setStateName('')
-      setCity('')
-      setIsManualCity(true)
-    }
+    setStateCode('')
+    setStateName('')
+    setCity('')
+    setIsManualCity(false)
+    if (errors.countryCode) setErrors((prev) => ({ ...prev, countryCode: '' }))
+    if (errors.stateName) setErrors((prev) => ({ ...prev, stateName: '' }))
+    if (errors.city) setErrors((prev) => ({ ...prev, city: '' }))
   }
 
   // State selection change
   const handleStateChange = (newCode: string) => {
     setStateCode(newCode)
     setStateName(getStateName(countryCode, newCode))
-    
-    // Reset city
-    const cities = getCitiesForState(countryCode, newCode)
-    if (cities.length > 0) {
-      setCity(cities[0].name)
-      setIsManualCity(false)
-    } else {
-      setCity('')
-      setIsManualCity(true)
-    }
+    setCity('')
+    setIsManualCity(false)
+    if (errors.stateName) setErrors((prev) => ({ ...prev, stateName: '' }))
+    if (errors.city) setErrors((prev) => ({ ...prev, city: '' }))
   }
 
   // Floor management
@@ -247,18 +304,20 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
     const newFloor: FloorConfig = {
       id: `fl-${Date.now()}`,
       floorKey: `level-${floorNumber}`,
-      name: floorNumber === 3 ? 'Second Floor' : `Upper Level ${floorNumber - 1}`,
-      rooms: [
-        { id: `rm-${Date.now()}-1`, type: 'Bedroom', customName: 'Bedroom Suite', quantity: 1, lengthFt: 16, widthFt: 14 },
-        { id: `rm-${Date.now()}-2`, type: 'Attached bathroom', customName: 'Ensuite Bath', quantity: 1, lengthFt: 9, widthFt: 7 },
-      ],
+      name: floorNumber === 1 ? 'Ground Floor' : floorNumber === 2 ? 'First Floor' : `Upper Level ${floorNumber - 1}`,
+      rooms: [],
     }
-    setFloors([...floors, newFloor])
-    setActiveFloorIndex(floors.length)
+    const updatedFloors = [...floors, newFloor]
+    setFloors(updatedFloors)
+    setActiveFloorIndex(updatedFloors.length - 1)
   }
 
   const handleRemoveFloor = (index: number) => {
-    if (floors.length <= 1) return
+    if (floors.length <= 1) {
+      setFloors([])
+      setActiveFloorIndex(0)
+      return
+    }
     const updated = floors.filter((_, idx) => idx !== index)
     setFloors(updated)
     if (activeFloorIndex >= updated.length) {
@@ -280,7 +339,7 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
       id: `rm-${Date.now()}`,
       type: newRoomType,
       customName: customTitle,
-      quantity: 1,
+      quantity: Math.max(1, newRoomQuantity || 1),
       lengthFt: typeof newRoomLength === 'number' ? newRoomLength : undefined,
       widthFt: typeof newRoomWidth === 'number' ? newRoomWidth : undefined,
     }
@@ -291,6 +350,8 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
     setNewRoomName('')
     setNewRoomLength('')
     setNewRoomWidth('')
+    setNewRoomType('')
+    setNewRoomQuantity(1)
   }
 
   const handleRemoveRoom = (floorIdx: number, roomId: string) => {
@@ -311,35 +372,59 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
     setEditingRoom(null)
   }
 
-  // Upload simulation
-  const handleMockUpload = () => {
-    const mockFile: SiteAttachment = {
-      id: `att-${Date.now()}`,
-      name: `Site_Document_${attachments.length + 1}.pdf`,
-      size: `${(Math.random() * 3 + 1).toFixed(1)} MB`,
-      type: 'application/pdf',
-      uploadedAt: new Date().toISOString().split('T')[0],
+  // Document Upload & Storage handling
+  const handleFileInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setUploadError(null)
+    const validation = validateFile(file)
+    if (!validation.isValid) {
+      setUploadError(validation.error || 'Invalid file format or size')
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      return
     }
-    setAttachments([...attachments, mockFile])
+
+    try {
+      setIsUploading(true)
+      const targetProjectId = initialProject ? initialProject.id : projectIdRef.current
+      const savedDoc = await saveDocument(targetProjectId, file, { deferCloudUpload: true })
+      setAttachments((prev) => [...prev, savedDoc])
+    } catch (err: any) {
+      console.error('Failed to store document in IndexedDB:', err)
+      setUploadError(err.message || 'Failed to save document to local storage.')
+    } finally {
+      setIsUploading(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
   }
 
-  const handleRemoveAttachment = (id: string) => {
-    setAttachments(attachments.filter((a) => a.id !== id))
+  const handleDownloadAttachment = async (att: SiteAttachment) => {
+    const ok = await downloadDocument(att.id, att.name, att.storagePath)
+    if (!ok) {
+      alert('Could not download file. Local binary data may not be available.')
+    }
   }
 
-  // Compute room statistics
-  const totalFloorsCount = floors.length
-  let totalBedrooms = 0
-  let totalBathrooms = 0
-  let totalRooms = 0
+  const handleConfirmDeleteAttachment = async () => {
+    if (!attachmentToDelete) return
+    try {
+      await deleteStoredDocument(attachmentToDelete.id)
+      setAttachments((prev) => prev.filter((a) => a.id !== attachmentToDelete.id))
+      setAttachmentToDelete(null)
+    } catch (err: any) {
+      console.error('Failed to delete file from local storage:', err)
+      setUploadError(err.message || 'Failed to remove file from local storage. Document metadata was kept intact.')
+      setAttachmentToDelete(null)
+    }
+  }
 
-  floors.forEach((f) => {
-    f.rooms.forEach((r) => {
-      totalRooms += r.quantity
-      if (r.type === 'Bedroom') totalBedrooms += r.quantity
-      if (r.type === 'Attached bathroom' || r.type === 'Common bathroom') totalBathrooms += r.quantity
-    })
-  })
+  // Compute room statistics using shared function
+  const buildingProgram = calculateBuildingProgram(floors)
+  const totalFloorsCount = buildingProgram.totalFloors
+  const totalRooms = buildingProgram.totalRooms
+  const totalBedrooms = buildingProgram.totalBedrooms
+  const totalBathrooms = buildingProgram.totalBathrooms
 
   // Step validation
   const validateStep = (step: number) => {
@@ -350,16 +435,13 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
       if (!countryCode) errs.countryCode = 'Please select a country'
       if (!stateName.trim()) errs.stateName = 'State / region is required'
       if (!city.trim()) errs.city = 'City / town is required'
-      
+
       const pinValidation = validatePostalCode(postalCode, countryCode)
       if (!pinValidation.isValid && pinValidation.error) {
         errs.postalCode = pinValidation.error
       }
-    } else if (step === 2) {
-      if (!plotArea || plotArea <= 0) errs.plotArea = 'Please enter a valid plot area'
-    } else if (step === 3) {
-      if (floors.length === 0) errs.floors = 'At least one floor must be configured'
     }
+    // Step 2 is fully optional - plot area can be left empty
     setErrors(errs)
     return Object.keys(errs).length === 0
   }
@@ -376,12 +458,85 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  // Complete Unsaved Changes Check
+  const getCurrentWizardState = () => ({
+    name,
+    clientName,
+    description,
+    address: {
+      countryCode,
+      countryName,
+      stateCode,
+      stateName,
+      city,
+      locality,
+      streetAddress,
+      postalCode,
+    },
+    houseType,
+    architecturalStyle,
+    targetBudget,
+    currency: { code: selectedCurrencyCode },
+    plotDetails: {
+      area: plotArea,
+      unit: plotUnit,
+      length: plotLength,
+      width: plotWidth,
+      shape: plotShape,
+      facing,
+      roadFacingSide,
+      roadAccessType,
+      landType,
+      ownershipStatus,
+      terrain,
+      soilInfo,
+      soilNotes,
+      drainage,
+      waterAvailability,
+      electricityAvailability,
+      attachments,
+    },
+    floorsConfig: floors,
+    milestones: initialProject?.milestones || [],
+    team: initialProject?.team || [],
+  })
+
+  const hasUnsavedChanges = () => {
+    return hasUnsavedProjectChanges(initialProject, getCurrentWizardState())
+  }
+
+  const handleAttemptCancel = () => {
+    if (hasUnsavedChanges()) {
+      setShowDiscardModal(true)
+    } else {
+      onCancel()
+    }
+  }
+
+  const handleConfirmDiscard = async () => {
+    setShowDiscardModal(false)
+    // Clean up uploaded files if user discards a brand new draft
+    if (!isEditing && attachments.length > 0) {
+      try {
+        await deleteProjectDocuments(projectIdRef.current)
+      } catch (err) {
+        console.warn('Failed to clean up draft documents on discard:', err)
+      }
+    }
+    onCancel()
+  }
+
   // Create Project Submission
-  const handleSubmit = (e?: FormEvent) => {
+  const handleSubmit = async (e?: FormEvent) => {
     if (e) e.preventDefault()
-    if (!validateStep(1) || !validateStep(2) || !validateStep(3)) {
+    if (isSubmitting) return
+    if (!validateStep(1)) {
+      setCurrentStep(1)
       return
     }
+
+    setSubmitError(null)
+    setIsSubmitting(true)
 
     const selectedCurrency = SUPPORTED_CURRENCIES.find((c) => c.code === selectedCurrencyCode) || {
       code: 'INR',
@@ -399,11 +554,17 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
       postalLabel: getPostalLabel(countryCode),
     })
 
+    const numericPlotArea = typeof plotArea === 'number' && plotArea > 0 ? plotArea : undefined
+    const numericTargetBudget = typeof targetBudget === 'number' && targetBudget > 0 ? targetBudget : undefined
+
+    const finalProjectId = initialProject ? initialProject.id : projectIdRef.current
+
     const newProject: Project = {
-      id: `proj-${Date.now().toString(36)}`,
+      id: finalProjectId,
+      ownerId: initialProject?.ownerId,
       name: name.trim(),
       clientName: clientName.trim(),
-      description: description.trim() || `${houseType} residence in ${city}, ${stateName} configured across ${totalFloorsCount} floor level${totalFloorsCount > 1 ? 's' : ''}.`,
+      description: description.trim(),
       address: {
         countryCode,
         countryName,
@@ -415,115 +576,146 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
         postalCode: postalCode.trim(),
         postalLabel: getPostalLabel(countryCode),
       },
-      status: 'In Planning',
-      houseType,
-      architecturalStyle,
+      status: initialProject ? initialProject.status : 'In Planning',
+      houseType: houseType as HouseType,
+      architecturalStyle: architecturalStyle as ArchitecturalStyle,
       floorsConfig: floors,
       plotDetails: {
-        area: plotArea,
+        area: numericPlotArea,
         unit: plotUnit,
         length: typeof plotLength === 'number' ? plotLength : undefined,
         width: typeof plotWidth === 'number' ? plotWidth : undefined,
-        shape: plotShape,
-        facing,
-        roadFacingSide,
-        roadAccessType,
-        landType,
-        ownershipStatus,
-        terrain,
-        soilInfo,
-        soilNotes,
-        drainage,
-        waterAvailability,
-        electricityAvailability,
+        shape: (plotShape || undefined) as PlotDetails['shape'],
+        facing: (facing || undefined) as PlotDetails['facing'],
+        roadFacingSide: roadFacingSide.trim() || undefined,
+        roadAccessType: roadAccessType.trim() || undefined,
+        landType: (landType || undefined) as PlotDetails['landType'],
+        ownershipStatus: (ownershipStatus || undefined) as PlotDetails['ownershipStatus'],
+        terrain: (terrain || undefined) as PlotDetails['terrain'],
+        soilInfo: (soilInfo || undefined) as PlotDetails['soilInfo'],
+        soilNotes: soilNotes.trim() || undefined,
+        drainage: (drainage || undefined) as PlotDetails['drainage'],
+        waterAvailability: (waterAvailability || undefined) as PlotDetails['waterAvailability'],
+        electricityAvailability: (electricityAvailability || undefined) as PlotDetails['electricityAvailability'],
         attachments,
-        // Legacy compatibility
-        dimensions: plotLength && plotWidth ? `${plotLength} ft x ${plotWidth} ft` : `${Math.round(Math.sqrt(plotArea))} ft x ${Math.round(Math.sqrt(plotArea))} ft`,
-        areaSqFt: plotUnit === 'sq. ft.' ? plotArea : Math.round(plotArea * 10.764),
-        frontSetback: '18 ft',
-        rearSetback: '15 ft',
-        sideSetbacks: '10 ft each',
-        maxGroundCoverage: '45%',
-        zoningCode: 'R-1 Residential',
-        fsiFar: '1.25',
+        dimensions: plotLength && plotWidth ? `${plotLength} ft × ${plotWidth} ft` : undefined,
+        areaSqFt: numericPlotArea ? (plotUnit === 'sq. ft.' ? numericPlotArea : Math.round(numericPlotArea * 10.764)) : undefined,
+        frontSetback: initialProject?.plotDetails?.frontSetback,
+        rearSetback: initialProject?.plotDetails?.rearSetback,
+        sideSetbacks: initialProject?.plotDetails?.sideSetbacks,
+        maxGroundCoverage: initialProject?.plotDetails?.maxGroundCoverage,
+        zoningCode: initialProject?.plotDetails?.zoningCode,
+        fsiFar: initialProject?.plotDetails?.fsiFar,
       },
-      targetBudget: targetBudget || 25000000,
+      targetBudget: numericTargetBudget,
       currency: selectedCurrency,
-      budgetCategories: DEFAULT_BUDGET_CATEGORIES,
-      budgetLineItems: [
-        { id: `bli-${Date.now()}-1`, categoryId: 'cat-04', categoryName: 'Architectural and design fees', name: 'Comprehensive Master Planning & Working Drawings', plannedAllocation: Math.round(targetBudget * 0.08), estimatedCost: Math.round(targetBudget * 0.08), actualExpense: 0, status: 'Pending' },
-        { id: `bli-${Date.now()}-2`, categoryId: 'cat-05', categoryName: 'Engineering and professional fees', name: 'Structural & MEP Engineering Consultation', plannedAllocation: Math.round(targetBudget * 0.04), estimatedCost: Math.round(targetBudget * 0.04), actualExpense: 0, status: 'Pending' },
-        { id: `bli-${Date.now()}-3`, categoryId: 'cat-06', categoryName: 'Permits and approvals', name: 'Municipal Sanctions & Environmental Clearances', plannedAllocation: Math.round(targetBudget * 0.03), estimatedCost: Math.round(targetBudget * 0.03), actualExpense: 0, status: 'Pending' },
-        { id: `bli-${Date.now()}-4`, categoryId: 'cat-07', categoryName: 'Excavation and foundation', name: 'Earthwork, Footings & Plinth Masonry', plannedAllocation: Math.round(targetBudget * 0.16), estimatedCost: Math.round(targetBudget * 0.16), actualExpense: 0, status: 'Pending' },
-        { id: `bli-${Date.now()}-5`, categoryId: 'cat-08', categoryName: 'Structural work and concrete', name: 'RCC Superstructure, Slabs & Beams', plannedAllocation: Math.round(targetBudget * 0.28), estimatedCost: Math.round(targetBudget * 0.28), actualExpense: 0, status: 'Pending' },
-        { id: `bli-${Date.now()}-6`, categoryId: 'cat-22', categoryName: 'Contingency', name: 'Project Contingency Reserve (10%)', plannedAllocation: Math.round(targetBudget * 0.10), estimatedCost: Math.round(targetBudget * 0.10), actualExpense: 0, status: 'Pending' },
-      ],
-      milestones: [
-        { id: `m-${Date.now()}-1`, title: 'Topographical Survey & Site Demarcation', phase: 'Planning', status: 'In Progress', targetDate: new Date().toISOString().split('T')[0], notes: 'Site boundary verification' },
-        { id: `m-${Date.now()}-2`, title: 'Concept Architecture & Room Schematics', phase: 'Design', status: 'Upcoming', targetDate: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0] },
-        { id: `m-${Date.now()}-3`, title: 'Building Authority Permit Sanction', phase: 'Permits', status: 'Upcoming', targetDate: new Date(Date.now() + 75 * 86400000).toISOString().split('T')[0] },
-        { id: `m-${Date.now()}-4`, title: 'Civil Foundation Groundbreaking', phase: 'Civil Work', status: 'Upcoming', targetDate: new Date(Date.now() + 115 * 86400000).toISOString().split('T')[0] },
-      ],
-      team: [
-        { id: `t-${Date.now()}-1`, name: 'Studio Lead Architect', role: 'Principal Architect', company: 'OLTREX Architecture Atelier', email: 'architect@oltrex.design', phone: '+91 98200 00000', status: 'Active' },
-        { id: `t-${Date.now()}-2`, name: clientName, role: 'Property Owner / Client', company: 'Private Homeowner', email: 'owner@contact.com', phone: '+91 98000 00000', status: 'Active' },
-      ],
-      createdAt: new Date().toISOString().split('T')[0],
+      budgetCategories: initialProject?.budgetCategories || DEFAULT_BUDGET_CATEGORIES,
+      budgetLineItems: initialProject?.budgetLineItems || [],
+      milestones: initialProject?.milestones || [],
+      team: initialProject?.team || [],
+      createdAt: initialProject ? initialProject.createdAt : new Date().toISOString().split('T')[0],
       updatedAt: new Date().toISOString().split('T')[0],
-      // Fallbacks for backwards compatibility
+      targetCompletionDate: initialProject?.targetCompletionDate,
+      visibility: initialProject?.visibility || 'draft',
+      publishedAt: initialProject?.publishedAt,
+      awardedContractorId: initialProject?.awardedContractorId,
+      awardedContractorName: initialProject?.awardedContractorName,
+      isSampleData: false,
       location: formattedAddressStr,
-      plotAreaSqFt: plotUnit === 'sq. ft.' ? plotArea : Math.round(plotArea * 10.764),
-      floors: `${totalFloorsCount} Floor${totalFloorsCount > 1 ? 's' : ''}`,
-      budget: targetBudget,
-      spentBudget: 0,
+      plotAreaSqFt: numericPlotArea ? (plotUnit === 'sq. ft.' ? numericPlotArea : Math.round(numericPlotArea * 10.764)) : undefined,
+      floors: totalFloorsCount > 0 ? `${totalFloorsCount} Floor${totalFloorsCount > 1 ? 's' : ''}` : undefined,
+      budget: numericTargetBudget,
+      spentBudget: initialProject ? initialProject.spentBudget : 0,
     }
 
-    onProjectCreated(newProject)
+    try {
+      await onProjectCreated(newProject)
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to save project. Your project data and ID have been preserved so you can retry.'
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
-    <div 
-      className="max-w-4xl mx-auto px-4 sm:px-6 py-8"
+    <div
+      className="max-w-4xl mx-auto px-0 sm:px-4 lg:px-6 py-1 sm:py-6 lg:py-10"
       ref={formRef}
       onKeyDown={(e) => handleEnterKeyNavigation(e, formRef.current)}
       data-form-container="true"
     >
       {/* Top Navigation */}
-      <div className="flex items-center justify-between mb-8 pb-4 border-b border-[#E5DED2]">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-5 sm:mb-8 pb-3.5 sm:pb-5 border-b border-[#E5DDD5]">
         <button
           type="button"
-          onClick={onCancel}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#576059] hover:text-[#262B27] transition-colors"
+          onClick={handleAttemptCancel}
+          className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[40px] sm:min-h-0 text-[13px] sm:text-[14px] font-semibold text-[#716A64] hover:text-[#24211F] transition-colors cursor-pointer"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Exit to Dashboard</span>
+          <ArrowLeft className="w-4 h-4 shrink-0" />
+          <span>{isEditing ? 'Exit to Workspace' : 'Exit to Portfolio'}</span>
         </button>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-serif uppercase tracking-wider text-[#AD8B5E]">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-[12px] sm:text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
             Step {currentStep} of {totalSteps}
           </span>
         </div>
       </div>
 
       {/* Step Tracker Indicator */}
-      <div className="mb-8">
-        <div className="grid grid-cols-4 gap-2">
+      <div className="mb-6 sm:mb-10">
+        {/* Compact Mobile Step Indicator */}
+        <div className="sm:hidden space-y-2.5">
+          <div className="grid grid-cols-4 gap-2">
+            {[1, 2, 3, 4].map((num) => (
+              <div
+                key={num}
+                className={`h-2 rounded-full transition-all duration-300 ${
+                  currentStep >= num ? 'bg-[#C65D36]' : 'bg-[#E5DDD5]'
+                }`}
+              />
+            ))}
+          </div>
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-bold text-[#24211F]">
+              {currentStep}.{' '}
+              {currentStep === 1
+                ? 'Identity & Location'
+                : currentStep === 2
+                ? 'Plot & Site Details'
+                : currentStep === 3
+                ? 'House & Room Planning'
+                : isEditing
+                ? 'Review & Save'
+                : 'Review & Create'}
+            </span>
+            <span className="text-[#716A64] font-mono">
+              {currentStep}/{totalSteps}
+            </span>
+          </div>
+        </div>
+
+        {/* Tablet & Desktop 4-Column Step Tracker */}
+        <div className="hidden sm:grid grid-cols-4 gap-3">
           {[
             { num: 1, label: 'Identity & Location' },
             { num: 2, label: 'Plot & Site Details' },
             { num: 3, label: 'House & Room Planning' },
-            { num: 4, label: 'Review & Create' },
+            { num: 4, label: isEditing ? 'Review & Save' : 'Review & Create' },
           ].map((s) => (
-            <div key={s.num} className="space-y-1.5">
+            <div key={s.num} className="space-y-2">
               <div
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  currentStep >= s.num ? 'bg-[#29483D]' : 'bg-[#E5DED2]'
+                className={`h-2 rounded-full transition-all duration-300 ${
+                  currentStep >= s.num ? 'bg-[#C65D36]' : 'bg-[#E5DDD5]'
                 }`}
               />
               <span
-                className={`text-[11px] font-medium block truncate ${
-                  currentStep >= s.num ? 'text-[#29483D] font-semibold' : 'text-[#838E85]'
+                className={`text-[13px] font-semibold block truncate ${
+                  currentStep >= s.num ? 'text-[#24211F]' : 'text-[#716A64]'
                 }`}
               >
                 {s.num}. {s.label}
@@ -534,24 +726,24 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
       </div>
 
       {/* Main Form Card */}
-      <div className="bg-[#FAF8F5] rounded-2xl border border-[#E5DED2] p-6 sm:p-10 shadow-xs">
-        
+      <div className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-7 lg:p-11 shadow-[0_2px_8px_rgba(36,33,31,0.04)]">
+
         {/* ========================================================================= */}
         {/* STEP 1: PROJECT IDENTITY & STRUCTURED ADDRESS */}
         {/* ========================================================================= */}
         {currentStep === 1 && (
-          <div className="space-y-6">
+          <div className="space-y-5 sm:space-y-7">
             <div>
-              <h2 className="text-xl font-serif font-semibold text-[#262B27]">Project Identity & Location</h2>
-              <p className="text-xs text-[#576059] mt-1">
+              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#24211F] tracking-tight">Project Identity & Location</h2>
+              <p className="text-xs sm:text-[15px] text-[#716A64] mt-1.5 leading-relaxed">
                 Establish the project title, homeowner name, and complete structured geographical address.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
-              <div className="sm:col-span-2 space-y-1.5">
-                <label className="block text-xs font-medium text-[#262B27]">
-                  Project Name <span className="text-red-600">*</span>
+              <div className="sm:col-span-2 space-y-2">
+                <label className="block text-[14px] font-semibold text-[#24211F]">
+                  Project Name <span className="text-[#C65D36]">*</span>
                 </label>
                 <input
                   type="text"
@@ -562,16 +754,16 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                     if (errors.name) setErrors((prev) => ({ ...prev, name: '' }))
                   }}
                   placeholder="e.g. The Malabar Courtyard House or Vasant Vihar Residence"
-                  className={`w-full px-3.5 py-2.5 text-xs bg-white border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#29483D] focus:border-[#29483D] transition-colors ${
-                    errors.name ? 'border-red-400 bg-red-50/20' : 'border-[#E5DED2]'
+                  className={`w-full px-4 py-2.5 text-[14px] bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36] transition-all ${
+                    errors.name ? 'border-red-400 bg-red-50/20' : 'border-[#E5DDD5]'
                   }`}
                 />
-                {errors.name && <p className="text-[11px] text-red-600 mt-1">{errors.name}</p>}
+                {errors.name && <p className="text-[13px] text-red-600 mt-1">{errors.name}</p>}
               </div>
 
-              <div className="sm:col-span-2 space-y-1.5">
-                <label className="block text-xs font-medium text-[#262B27]">
-                  Client / Homeowner Name <span className="text-red-600">*</span>
+              <div className="sm:col-span-2 space-y-2">
+                <label className="block text-[14px] font-semibold text-[#24211F]">
+                  Client / Homeowner Name <span className="text-[#C65D36]">*</span>
                 </label>
                 <input
                   type="text"
@@ -582,50 +774,50 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                     if (errors.clientName) setErrors((prev) => ({ ...prev, clientName: '' }))
                   }}
                   placeholder="e.g. Rajesh & Ananya Kothari"
-                  className={`w-full px-3.5 py-2.5 text-xs bg-white border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#29483D] focus:border-[#29483D] transition-colors ${
-                    errors.clientName ? 'border-red-400 bg-red-50/20' : 'border-[#E5DED2]'
+                  className={`w-full px-4 py-2.5 text-[14px] bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36] transition-all ${
+                    errors.clientName ? 'border-red-400 bg-red-50/20' : 'border-[#E5DDD5]'
                   }`}
                 />
-                {errors.clientName && <p className="text-[11px] text-red-600 mt-1">{errors.clientName}</p>}
+                {errors.clientName && <p className="text-[13px] text-red-600 mt-1">{errors.clientName}</p>}
               </div>
 
               {/* Country Selection */}
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <SearchableSelect
                   label="Country"
                   required
                   value={countryCode}
                   options={countryOptions}
                   onChange={handleCountryChange}
-                  placeholder="Search and select country..."
+                  placeholder="Select a country..."
                   error={errors.countryCode}
                 />
               </div>
 
               {/* State / Province Selection */}
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <SearchableSelect
                   label="State / Province / Region"
                   required
                   value={stateCode}
                   options={stateOptions}
                   onChange={handleStateChange}
-                  placeholder="Select state/province..."
+                  placeholder="Select state / province..."
                   disabled={stateOptions.length === 0}
                   error={errors.stateName}
                 />
               </div>
 
               {/* City / Town Selection */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="block text-xs font-medium text-[#262B27]">
-                    City / Town <span className="text-red-600">*</span>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <label className="block text-[14px] font-semibold text-[#24211F]">
+                    City / Town <span className="text-[#C65D36]">*</span>
                   </label>
                   <button
                     type="button"
                     onClick={() => setIsManualCity(!isManualCity)}
-                    className="text-[11px] text-[#AD8B5E] hover:underline"
+                    className="text-[12px] sm:text-[13px] font-semibold text-[#C65D36] hover:text-[#A94A2B] hover:underline cursor-pointer"
                   >
                     {isManualCity ? 'Select from list' : 'City not listed? Enter manually'}
                   </button>
@@ -641,8 +833,8 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                       if (errors.city) setErrors((prev) => ({ ...prev, city: '' }))
                     }}
                     placeholder="Enter city or town name"
-                    className={`w-full px-3.5 py-2.5 text-xs bg-white border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#29483D] focus:border-[#29483D] transition-colors ${
-                      errors.city ? 'border-red-400 bg-red-50/20' : 'border-[#E5DED2]'
+                    className={`w-full px-4 py-2.5 text-[14px] bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36] transition-all ${
+                      errors.city ? 'border-red-400 bg-red-50/20' : 'border-[#E5DDD5]'
                     }`}
                   />
                 ) : (
@@ -653,18 +845,18 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                       setCity(c)
                       if (errors.city) setErrors((prev) => ({ ...prev, city: '' }))
                     }}
-                    placeholder="Search city/town..."
+                    placeholder="Select city / town..."
                     disabled={cityOptions.length === 0}
                     error={errors.city}
                   />
                 )}
-                {errors.city && <p className="text-[11px] text-red-600 mt-1">{errors.city}</p>}
+                {errors.city && <p className="text-[13px] text-red-600 mt-1">{errors.city}</p>}
               </div>
 
               {/* PIN / ZIP / Postal Code */}
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[#262B27]">
-                  {getPostalLabel(countryCode)} <span className="text-red-600">*</span>
+              <div className="space-y-2">
+                <label className="block text-[14px] font-semibold text-[#24211F]">
+                  {getPostalLabel(countryCode)} <span className="text-[#C65D36]">*</span>
                 </label>
                 <input
                   type="text"
@@ -675,52 +867,52 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                     if (errors.postalCode) setErrors((prev) => ({ ...prev, postalCode: '' }))
                   }}
                   placeholder={countryCode === 'IN' ? '6-digit PIN (e.g. 402201)' : 'Postal / ZIP code'}
-                  className={`w-full px-3.5 py-2.5 text-xs bg-white border rounded-lg focus:outline-none focus:ring-1 focus:ring-[#29483D] focus:border-[#29483D] transition-colors font-mono ${
-                    errors.postalCode ? 'border-red-400 bg-red-50/20' : 'border-[#E5DED2]'
+                  className={`w-full px-4 py-2.5 text-[14px] bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36] transition-all font-mono font-medium ${
+                    errors.postalCode ? 'border-red-400 bg-red-50/20' : 'border-[#E5DDD5]'
                   }`}
                 />
-                {errors.postalCode && <p className="text-[11px] text-red-600 mt-1">{errors.postalCode}</p>}
+                {errors.postalCode && <p className="text-[13px] text-red-600 mt-1">{errors.postalCode}</p>}
               </div>
 
               {/* Locality / Area (optional) */}
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[#262B27]">
-                  Locality / Neighborhood <span className="text-neutral-400 font-normal">(optional)</span>
+              <div className="space-y-2">
+                <label className="block text-[14px] font-semibold text-[#24211F]">
+                  Locality / Neighborhood <span className="text-[#716A64] font-normal">(optional)</span>
                 </label>
                 <input
                   type="text"
                   value={locality}
                   onChange={(e) => setLocality(e.target.value)}
                   placeholder="e.g. Awas Beach Corridor or Jubilee Hills"
-                  className="w-full px-3.5 py-2.5 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#29483D] focus:border-[#29483D]"
+                  className="w-full px-4 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36] transition-all"
                 />
               </div>
 
               {/* Street Address (optional) */}
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[#262B27]">
-                  Street / Plot Address <span className="text-neutral-400 font-normal">(optional)</span>
+              <div className="space-y-2">
+                <label className="block text-[14px] font-semibold text-[#24211F]">
+                  Street / Plot Address <span className="text-[#716A64] font-normal">(optional)</span>
                 </label>
                 <input
                   type="text"
                   value={streetAddress}
                   onChange={(e) => setStreetAddress(e.target.value)}
                   placeholder="e.g. Plot No. 18, Chondi Road"
-                  className="w-full px-3.5 py-2.5 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#29483D] focus:border-[#29483D]"
+                  className="w-full px-4 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36] transition-all"
                 />
               </div>
 
               {/* Brief Description */}
-              <div className="sm:col-span-2 space-y-1.5">
-                <label className="block text-xs font-medium text-[#262B27]">
-                  Project Vision & Aspirations <span className="text-neutral-400 font-normal">(optional)</span>
+              <div className="sm:col-span-2 space-y-2">
+                <label className="block text-[14px] font-semibold text-[#24211F]">
+                  Project Vision & Aspirations <span className="text-[#716A64] font-normal">(optional)</span>
                 </label>
                 <textarea
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe your design aspirations, climatic preferences, natural light priorities, or family lifestyle needs..."
-                  className="w-full px-3.5 py-2.5 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#29483D] focus:border-[#29483D] leading-relaxed"
+                  placeholder="Describe your architectural vision, climatic priorities, natural light preferences, or family spatial needs..."
+                  className="w-full px-4 py-3 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36] transition-all leading-relaxed"
                 />
               </div>
             </div>
@@ -728,104 +920,130 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
         )}
 
         {/* ========================================================================= */}
-        {/* STEP 2: PLOT & SITE DETAILS (A: Plot Info, Survey, Utilities) */}
+        {/* STEP 2: PLOT & SITE DETAILS */}
         {/* ========================================================================= */}
         {currentStep === 2 && (
-          <div className="space-y-8">
+          <div className="space-y-6 sm:space-y-8">
             <div>
-              <h2 className="text-xl font-serif font-semibold text-[#262B27]">Plot & Site Details</h2>
-              <p className="text-xs text-[#576059] mt-1">
+              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#24211F] tracking-tight">Plot & Site Details</h2>
+              <p className="text-xs sm:text-[15px] text-[#716A64] mt-1.5 leading-relaxed">
                 Enter site dimensions, physical orientation, terrain, and utility infrastructure readiness.
               </p>
             </div>
 
             {/* Disclaimer Alert */}
-            <div className="p-3.5 rounded-xl bg-[#DCE5DC]/40 border border-[#DCE5DC] flex items-start gap-2.5 text-xs text-[#29483D]">
-              <ShieldCheck className="w-4 h-4 shrink-0 text-[#29483D] mt-0.5" />
+            <div className="p-4 rounded-xl bg-[#F6E7DF]/60 border border-[#F6E7DF] flex items-start gap-3 text-[14px] text-[#A94A2B]">
+              <ShieldCheck className="w-5 h-5 shrink-0 text-[#C65D36] mt-0.5" />
               <p className="leading-relaxed">
-                <strong>Planning Disclaimer:</strong> OLTREX assists in architectural planning and data organization. 
+                <strong className="font-bold">Planning Disclaimer:</strong> OLTREX assists in architectural planning and data organization.
                 We do not claim to verify legal land ownership title, geotechnical soil suitability, or statutory municipal construction feasibility.
               </p>
             </div>
 
             {/* Section A: Plot Geometry & Area */}
             <div className="space-y-4">
-              <h3 className="text-xs uppercase tracking-wider font-semibold text-[#AD8B5E]">
+              <h3 className="text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
                 1. Plot Dimensions & Boundaries
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[#262B27]">
-                    Plot Area <span className="text-red-600">*</span>
-                  </label>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <label className="block text-[14px] font-semibold text-[#24211F]">
+                        Plot Area <span className="text-[#716A64] font-normal">(optional)</span>
+                      </label>
+                      <InfoButton guidance={PLANNING_GUIDANCE.plotArea} />
+                    </div>
+                    {plotArea !== '' && (
+                      <button
+                        type="button"
+                        onClick={() => setPlotArea('')}
+                        className="text-[12px] text-[#C65D36] hover:underline cursor-pointer"
+                      >
+                        Not known yet
+                      </button>
+                    )}
+                  </div>
                   <div className="flex gap-2">
                     <input
                       type="number"
-                      min={100}
+                      min={1}
                       step={50}
-                      required
                       value={plotArea}
-                      onChange={(e) => setPlotArea(Number(e.target.value))}
-                      className="w-full px-3 py-2 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#29483D] focus:border-[#29483D] font-mono"
+                      onChange={(e) => {
+                        const val = e.target.value ? Number(e.target.value) : ''
+                        setPlotArea(val)
+                      }}
+                      placeholder="e.g. 5000 (or leave empty)"
+                      className="min-w-0 flex-1 px-3.5 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36] font-mono font-medium"
                     />
                     <select
                       value={plotUnit}
                       onChange={(e) => setPlotUnit(e.target.value as 'sq. ft.' | 'sq. m.')}
-                      className="px-2.5 py-2 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none text-[#262B27]"
+                      className="px-3 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none text-[#24211F] font-semibold cursor-pointer shrink-0"
                     >
                       <option value="sq. ft.">sq. ft.</option>
                       <option value="sq. m.">sq. m.</option>
                     </select>
                   </div>
-                  {errors.plotArea && <p className="text-[11px] text-red-600 mt-1">{errors.plotArea}</p>}
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[#262B27]">
-                    Length ({plotUnit === 'sq. ft.' ? 'ft' : 'm'}) <span className="text-neutral-400 font-normal">(optional)</span>
-                  </label>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-1.5">
+                    <label className="block text-[14px] font-semibold text-[#24211F]">
+                      Length ({plotUnit === 'sq. ft.' ? 'ft' : 'm'}) <span className="text-[#716A64] font-normal">(optional)</span>
+                    </label>
+                    <InfoButton guidance={PLANNING_GUIDANCE.plotDimensions} />
+                  </div>
                   <input
                     type="number"
                     min={0}
                     value={plotLength}
                     onChange={(e) => handleDimensionChange(e.target.value ? Number(e.target.value) : '', plotWidth)}
                     placeholder="e.g. 80"
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#29483D] focus:border-[#29483D] font-mono"
+                    className="w-full px-3.5 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36] font-mono font-medium"
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[#262B27]">
-                    Width ({plotUnit === 'sq. ft.' ? 'ft' : 'm'}) <span className="text-neutral-400 font-normal">(optional)</span>
-                  </label>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-1.5">
+                    <label className="block text-[14px] font-semibold text-[#24211F]">
+                      Width ({plotUnit === 'sq. ft.' ? 'ft' : 'm'}) <span className="text-[#716A64] font-normal">(optional)</span>
+                    </label>
+                    <InfoButton guidance={PLANNING_GUIDANCE.plotDimensions} />
+                  </div>
                   <input
                     type="number"
                     min={0}
                     value={plotWidth}
                     onChange={(e) => handleDimensionChange(plotLength, e.target.value ? Number(e.target.value) : '')}
-                    placeholder="e.g. 75"
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#29483D] focus:border-[#29483D] font-mono"
+                    placeholder="e.g. 60"
+                    className="w-full px-3.5 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36] font-mono font-medium"
                   />
                 </div>
               </div>
 
               {plotLength && plotWidth && (
-                <p className="text-[11px] text-[#29483D] bg-[#DCE5DC]/30 px-3 py-1.5 rounded-md border border-[#DCE5DC]">
-                  Calculated area from dimensions: <strong className="font-mono">{Number(plotLength) * Number(plotWidth)} {plotUnit}</strong>
+                <p className="text-[13px] text-[#24211F] bg-[#F6E7DF]/40 px-3.5 py-2 rounded-lg border border-[#F6E7DF] font-medium">
+                  Calculated area from dimensions: <strong className="font-mono text-[#C65D36] font-bold">{Number(plotLength) * Number(plotWidth)} {plotUnit}</strong>
                 </p>
               )}
             </div>
 
             {/* Section B: Shape, Orientation & Road Access */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[#262B27]">Plot Shape</label>
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5">
+                  <label className="block text-[14px] font-semibold text-[#24211F]">Plot Shape</label>
+                  <InfoButton guidance={PLANNING_GUIDANCE.plotShape} />
+                </div>
                 <select
                   value={plotShape}
                   onChange={(e) => setPlotShape(e.target.value as PlotDetails['shape'])}
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none text-[#262B27]"
+                  className="w-full px-3.5 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none text-[#24211F] cursor-pointer"
                 >
+                  <option value="">Select plot shape...</option>
                   <option value="Rectangular">Rectangular</option>
                   <option value="Square">Square</option>
                   <option value="Corner Plot">Corner Plot (Dual Road)</option>
@@ -834,13 +1052,17 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                 </select>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[#262B27]">Primary Solar Facing</label>
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5">
+                  <label className="block text-[14px] font-semibold text-[#24211F]">Primary Solar Facing</label>
+                  <InfoButton guidance={PLANNING_GUIDANCE.plotFacing} />
+                </div>
                 <select
                   value={facing}
                   onChange={(e) => setFacing(e.target.value as PlotDetails['facing'])}
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none text-[#262B27]"
+                  className="w-full px-3.5 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none text-[#24211F] cursor-pointer"
                 >
+                  <option value="">Select facing orientation...</option>
                   <option value="North">North (Even indirect daylight)</option>
                   <option value="South">South (Maximum daylight solar gain)</option>
                   <option value="East">East (Morning sunrise)</option>
@@ -852,13 +1074,17 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                 </select>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[#262B27]">Road Facing Side</label>
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5">
+                  <label className="block text-[14px] font-semibold text-[#24211F]">Road Facing Side</label>
+                  <InfoButton guidance={PLANNING_GUIDANCE.roadAccess} />
+                </div>
                 <select
                   value={roadFacingSide}
                   onChange={(e) => setRoadFacingSide(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none text-[#262B27]"
+                  className="w-full px-3.5 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none text-[#24211F] cursor-pointer"
                 >
+                  <option value="">Select road facing side...</option>
                   <option value="North">North Side</option>
                   <option value="South">South Side</option>
                   <option value="East">East Side</option>
@@ -868,32 +1094,39 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                 </select>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[#262B27]">Road Access Width / Type</label>
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5">
+                  <label className="block text-[14px] font-semibold text-[#24211F]">Road Access Width / Type</label>
+                  <InfoButton guidance={PLANNING_GUIDANCE.roadAccess} />
+                </div>
                 <input
                   type="text"
                   value={roadAccessType}
                   onChange={(e) => setRoadAccessType(e.target.value)}
-                  placeholder="e.g. 30 ft municipal asphalt road"
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none text-[#262B27]"
+                  placeholder="e.g. 30 ft municipal road"
+                  className="w-full px-3.5 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none text-[#24211F]"
                 />
               </div>
             </div>
 
             {/* Section C: Land Ownership & Site Conditions */}
             <div className="space-y-4 pt-2">
-              <h3 className="text-xs uppercase tracking-wider font-semibold text-[#AD8B5E]">
+              <h3 className="text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
                 2. Land Profile & Geotechnical Conditions
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[#262B27]">Land Zoning / Type</label>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-1.5">
+                    <label className="block text-[14px] font-semibold text-[#24211F]">Land Zoning / Type</label>
+                    <InfoButton guidance={PLANNING_GUIDANCE.landClassification} />
+                  </div>
                   <select
                     value={landType}
                     onChange={(e) => setLandType(e.target.value as PlotDetails['landType'])}
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none text-[#262B27]"
+                    className="w-full px-3.5 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none text-[#24211F] cursor-pointer"
                   >
+                    <option value="">Select land zoning / type...</option>
                     <option value="Residential">Residential</option>
                     <option value="Agricultural">Agricultural (Conversion in process)</option>
                     <option value="Mixed-Use">Mixed-Use</option>
@@ -903,13 +1136,17 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                   </select>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[#262B27]">Ownership Status</label>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-1.5">
+                    <label className="block text-[14px] font-semibold text-[#24211F]">Ownership Status</label>
+                    <InfoButton guidance={PLANNING_GUIDANCE.ownershipStatus} />
+                  </div>
                   <select
                     value={ownershipStatus}
                     onChange={(e) => setOwnershipStatus(e.target.value as PlotDetails['ownershipStatus'])}
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none text-[#262B27]"
+                    className="w-full px-3.5 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none text-[#24211F] cursor-pointer"
                   >
+                    <option value="">Select ownership status...</option>
                     <option value="Owned">Owned (Title Deed in Hand)</option>
                     <option value="In Process of Purchase">In Process of Purchase</option>
                     <option value="Leased">Leased / Long-term</option>
@@ -917,13 +1154,17 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                   </select>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[#262B27]">Site Terrain</label>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-1.5">
+                    <label className="block text-[14px] font-semibold text-[#24211F]">Site Terrain</label>
+                    <InfoButton guidance={PLANNING_GUIDANCE.topography} />
+                  </div>
                   <select
                     value={terrain}
                     onChange={(e) => setTerrain(e.target.value as PlotDetails['terrain'])}
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none text-[#262B27]"
+                    className="w-full px-3.5 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none text-[#24211F] cursor-pointer"
                   >
+                    <option value="">Select terrain profile...</option>
                     <option value="Flat / Level">Flat / Level</option>
                     <option value="Gently Sloped">Gently Sloped (2-5%)</option>
                     <option value="Steep Hillside">Steep Hillside</option>
@@ -934,43 +1175,51 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[#262B27]">Soil Profile Status</label>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-1.5">
+                    <label className="block text-[14px] font-semibold text-[#24211F]">Soil Profile Status</label>
+                    <InfoButton guidance={PLANNING_GUIDANCE.soilInvestigation} />
+                  </div>
                   <select
                     value={soilInfo}
                     onChange={(e) => setSoilInfo(e.target.value as PlotDetails['soilInfo'])}
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none text-[#262B27]"
+                    className="w-full px-3.5 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none text-[#24211F] cursor-pointer"
                   >
+                    <option value="">Select soil profile status...</option>
                     <option value="Assessment Report Available">Assessment Report Available</option>
-                    <option value="Known">Known (Prior construction on neighboring plot)</option>
-                    <option value="Unknown">Unknown (Soil investigation pending)</option>
+                    <option value="Known">Known (Prior construction nearby)</option>
+                    <option value="Unknown">Unknown (Investigation pending)</option>
                   </select>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[#262B27]">Drainage & Water Runoff</label>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-1.5">
+                    <label className="block text-[14px] font-semibold text-[#24211F]">Drainage & Water Runoff</label>
+                    <InfoButton guidance={PLANNING_GUIDANCE.drainage} />
+                  </div>
                   <select
                     value={drainage}
                     onChange={(e) => setDrainage(e.target.value as PlotDetails['drainage'])}
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none text-[#262B27]"
+                    className="w-full px-3.5 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none text-[#24211F] cursor-pointer"
                   >
+                    <option value="">Select drainage status...</option>
                     <option value="Well-drained">Well-drained (Natural slope away from plinth)</option>
                     <option value="Moderate">Moderate</option>
-                    <option value="Prone to Waterlogging">Low-lying / Prone to Monsoon Waterlogging</option>
+                    <option value="Prone to Waterlogging">Low-lying / Prone to Waterlogging</option>
                     <option value="Unknown">Unknown</option>
                   </select>
                 </div>
               </div>
 
-              {soilInfo !== 'Unknown' && (
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[#262B27]">Soil Stratum Notes</label>
+              {soilInfo && soilInfo !== 'Unknown' && (
+                <div className="space-y-2">
+                  <label className="block text-[14px] font-semibold text-[#24211F]">Soil Stratum Notes</label>
                   <input
                     type="text"
                     value={soilNotes}
                     onChange={(e) => setSoilNotes(e.target.value)}
                     placeholder="e.g. Red gravelly soil over solid basalt at 2.5m depth"
-                    className="w-full px-3.5 py-2 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none text-[#262B27]"
+                    className="w-full px-4 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none text-[#24211F]"
                   />
                 </div>
               )}
@@ -978,18 +1227,22 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
 
             {/* Section D: Utilities Infrastructure */}
             <div className="space-y-4 pt-2">
-              <h3 className="text-xs uppercase tracking-wider font-semibold text-[#AD8B5E]">
+              <h3 className="text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
                 3. Utilities & Grid Connectivity
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[#262B27]">Water Availability</label>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-1.5">
+                    <label className="block text-[14px] font-semibold text-[#24211F]">Water Availability</label>
+                    <InfoButton guidance={PLANNING_GUIDANCE.waterSource} />
+                  </div>
                   <select
                     value={waterAvailability}
                     onChange={(e) => setWaterAvailability(e.target.value as PlotDetails['waterAvailability'])}
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none text-[#262B27]"
+                    className="w-full px-3.5 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none text-[#24211F] cursor-pointer"
                   >
+                    <option value="">Select water connectivity...</option>
                     <option value="Municipal Connection Available">Municipal Mains Supply Available</option>
                     <option value="Borewell on Site">Existing Borewell on Site</option>
                     <option value="Water Tanker Required">Water Tanker Required</option>
@@ -997,13 +1250,17 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                   </select>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[#262B27]">Electricity Connection</label>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-1.5">
+                    <label className="block text-[14px] font-semibold text-[#24211F]">Electricity Connection</label>
+                    <InfoButton guidance={PLANNING_GUIDANCE.powerGrid} />
+                  </div>
                   <select
                     value={electricityAvailability}
                     onChange={(e) => setElectricityAvailability(e.target.value as PlotDetails['electricityAvailability'])}
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#E5DED2] rounded-lg focus:outline-none text-[#262B27]"
+                    className="w-full px-3.5 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none text-[#24211F] cursor-pointer"
                   >
+                    <option value="">Select power connectivity...</option>
                     <option value="3-Phase Grid Connected">3-Phase Permanent Grid Connected</option>
                     <option value="Single-Phase Grid Connected">Single-Phase Grid Connected</option>
                     <option value="Nearby Transformer / Pole">Nearby Transformer / Line Tap Required</option>
@@ -1016,49 +1273,86 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
 
             {/* Section E: Site Attachments / Survey Documents */}
             <div className="space-y-3 pt-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-xs uppercase tracking-wider font-semibold text-[#AD8B5E]">
+                  <h3 className="text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
                     4. Site Surveys & Document Uploads
                   </h3>
-                  <p className="text-[11px] text-[#576059]">Attach contour maps, Google Earth KMZ, or soil bore test PDFs.</p>
+                  <p className="text-xs sm:text-[13px] text-[#716A64]">
+                    Attach boundary surveys, contour plots, soil reports, or title deeds (PDF, PNG, JPG, WEBP, SVG &bull; Max 20MB). Stored locally in your browser.
+                  </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleMockUpload}
-                  className="px-3 py-1.5 text-xs font-medium text-[#29483D] bg-[#DCE5DC]/50 hover:bg-[#DCE5DC] rounded-lg border border-[#DCE5DC] transition-colors flex items-center gap-1.5"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Attach Document</span>
-                </button>
+                <div className="shrink-0 w-full sm:w-auto">
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileInputChange}
+                    accept=".pdf,.png,.jpg,.jpeg,.webp,.svg"
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={isUploading}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-[13px] font-semibold text-[#C65D36] bg-[#F6E7DF] hover:bg-[#F6E7DF]/80 rounded-lg border border-[#F6E7DF] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <Upload className="w-4 h-4" />
+                    <span>{isUploading ? 'Saving...' : 'Attach Document'}</span>
+                  </button>
+                </div>
               </div>
 
+              {uploadError && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2 text-red-700 text-[13px]">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{uploadError}</span>
+                </div>
+              )}
+
               {attachments.length === 0 ? (
-                <div className="p-6 border border-dashed border-[#E5DED2] rounded-xl text-center text-xs text-neutral-400">
+                <div className="p-7 border border-dashed border-[#E5DDD5] rounded-2xl text-center text-[14px] text-[#716A64]">
                   No survey attachments uploaded yet. You can attach contour plans or photos now or in the workspace.
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {attachments.map((att) => (
                     <div
                       key={att.id}
-                      className="p-3 bg-white border border-[#E5DED2] rounded-lg flex items-center justify-between gap-2 shadow-xs"
+                      className="p-3.5 bg-white border border-[#E5DDD5] rounded-xl flex items-center justify-between gap-3 shadow-xs"
                     >
-                      <div className="flex items-center gap-2.5 truncate">
-                        <FileText className="w-4 h-4 text-[#AD8B5E] shrink-0" />
+                      <div className="flex items-center gap-3 truncate">
+                        <FileText className="w-5 h-5 text-[#C65D36] shrink-0" />
                         <div className="truncate">
-                          <span className="text-xs font-medium text-[#262B27] block truncate">{att.name}</span>
-                          <span className="text-[10px] text-neutral-400 font-mono">{att.size} • Uploaded {att.uploadedAt}</span>
+                          <span className="text-[14px] font-bold text-[#24211F] block truncate">{att.name}</span>
+                          <span className="text-[12px] text-[#716A64] font-mono">{att.size} &bull; Uploaded {att.uploadedAt}</span>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveAttachment(att.id)}
-                        className="p-1 text-neutral-400 hover:text-red-600 rounded transition-colors"
-                        title="Delete attachment"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewAttachment(att)}
+                          className="p-1.5 text-[#716A64] hover:text-[#C65D36] rounded-lg transition-colors cursor-pointer"
+                          title="Preview document"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadAttachment(att)}
+                          className="p-1.5 text-[#716A64] hover:text-[#24211F] rounded-lg transition-colors cursor-pointer"
+                          title="Download original file"
+                        >
+                          <Download className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAttachmentToDelete(att)}
+                          className="p-1.5 text-[#716A64] hover:text-red-600 rounded-lg transition-colors cursor-pointer"
+                          title="Delete attachment"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1071,10 +1365,10 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
         {/* STEP 3: HOUSE CONFIGURATION & ROOM PLANNING */}
         {/* ========================================================================= */}
         {currentStep === 3 && (
-          <div className="space-y-8">
+          <div className="space-y-6 sm:space-y-8">
             <div>
-              <h2 className="text-xl font-serif font-semibold text-[#262B27]">House Configuration & Room Planning</h2>
-              <p className="text-xs text-[#576059] mt-1">
+              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#24211F] tracking-tight">House Configuration & Room Planning</h2>
+              <p className="text-xs sm:text-[15px] text-[#716A64] mt-1.5 leading-relaxed">
                 Select your building typology, architectural style, and configure your building floor by floor.
               </p>
             </div>
@@ -1082,73 +1376,93 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
             {/* 1. House Type Selection */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <label className="block text-xs uppercase tracking-wider font-semibold text-[#AD8B5E]">
+                <label className="block text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
                   1. House Typology
                 </label>
-                <span className="text-xs text-neutral-400">Select one typology</span>
+                <span className="text-[13px] text-[#716A64]">Select one typology</span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {HOUSE_TYPES.map((item) => (
-                  <div
-                    key={item.type}
-                    onClick={() => setHouseType(item.type)}
-                    className={`p-3.5 rounded-xl border text-left cursor-pointer transition-all ${
-                      houseType === item.type
-                        ? 'border-[#29483D] bg-[#DCE5DC]/30 ring-1 ring-[#29483D]'
-                        : 'border-[#E5DED2] bg-white hover:border-[#AD8B5E]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-semibold text-[#262B27]">{item.type}</span>
-                      <span className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-[#FAF8F5] text-[#29483D] border border-[#E5DED2]">
-                        {item.tag}
-                      </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                {HOUSE_TYPES.map((item) => {
+                  const gKey = TYPOLOGY_GUIDANCE_MAP[item.type]
+                  const guidance = gKey ? PLANNING_GUIDANCE[gKey] : undefined
+                  return (
+                    <div
+                      key={item.type}
+                      onClick={() => setHouseType(item.type)}
+                      className={`p-4 rounded-xl border text-left cursor-pointer transition-all duration-180 flex flex-col justify-between gap-2.5 ${
+                        houseType === item.type
+                          ? 'border-[#C65D36] bg-[#F6E7DF]/35 ring-2 ring-[#C65D36]'
+                          : 'border-[#E5DDD5] bg-white hover:border-[#C65D36]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-[14px] font-bold text-[#24211F]">{item.type}</span>
+                        {guidance && (
+                          <span onClick={(e) => e.stopPropagation()}>
+                            <InfoButton guidance={guidance} />
+                          </span>
+                        )}
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#F6F3EE] text-[#716A64] border border-[#E5DDD5]">
+                          {item.tag}
+                        </span>
+                      </div>
                     </div>
-                    <p className="text-[11px] text-[#576059] leading-relaxed line-clamp-2">{item.description}</p>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             </div>
 
             {/* 2. Architectural Style Selection */}
             <div className="space-y-3 pt-2">
               <div className="flex items-center justify-between">
-                <label className="block text-xs uppercase tracking-wider font-semibold text-[#AD8B5E]">
+                <label className="block text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
                   2. Architectural Style
                 </label>
-                <span className="text-xs text-neutral-400">Select intended aesthetic language</span>
+                <span className="text-[13px] text-[#716A64]">Select design aesthetics</span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {ARCHITECTURAL_STYLES.map((item) => (
-                  <div
-                    key={item.style}
-                    onClick={() => setArchitecturalStyle(item.style)}
-                    className={`p-3.5 rounded-xl border text-left cursor-pointer transition-all ${
-                      architecturalStyle === item.style
-                        ? 'border-[#29483D] bg-[#DCE5DC]/30 ring-1 ring-[#29483D]'
-                        : 'border-[#E5DED2] bg-white hover:border-[#AD8B5E]'
-                    }`}
-                  >
-                    <span className="text-xs font-semibold text-[#262B27] block mb-1">{item.style}</span>
-                    <p className="text-[11px] text-[#576059] leading-relaxed line-clamp-2">{item.description}</p>
-                  </div>
-                ))}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                {ARCHITECTURAL_STYLES.map((style) => {
+                  const gKey = STYLE_GUIDANCE_MAP[style]
+                  const guidance = gKey ? PLANNING_GUIDANCE[gKey] : undefined
+                  return (
+                    <div
+                      key={style}
+                      onClick={() => setArchitecturalStyle(style)}
+                      className={`p-4 rounded-xl border text-left cursor-pointer transition-all duration-180 flex items-center justify-between gap-2 ${
+                        architecturalStyle === style
+                          ? 'border-[#C65D36] bg-[#F6E7DF]/35 ring-2 ring-[#C65D36]'
+                          : 'border-[#E5DDD5] bg-white hover:border-[#C65D36]'
+                      }`}
+                    >
+                      <span className="text-[15px] font-bold text-[#24211F]">{style}</span>
+                      {guidance && (
+                        <span onClick={(e) => e.stopPropagation()}>
+                          <InfoButton guidance={guidance} />
+                        </span>
+                      )}
+                    </div>
+                  )
+                })}
               </div>
             </div>
 
             {/* 3. Automatic Room & Floor Statistics Bar */}
-            <div className="p-4 rounded-xl bg-[#29483D] text-[#F5F2EA] shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-4 text-xs">
+            <div className="p-4 sm:p-5 rounded-2xl bg-[#24211F] text-white shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
                 <div>
-                  <span className="text-[10px] uppercase tracking-wider text-[#DCE5DC] block">Building Program Summary</span>
-                  <span className="font-serif text-base font-semibold text-white">
+                  <span className="text-[11px] sm:text-[12px] uppercase tracking-wider text-[#F6E7DF] font-bold block mb-1">
+                    Building Program Summary
+                  </span>
+                  <span className="text-base sm:text-xl lg:text-2xl font-extrabold text-white">
                     {totalFloorsCount} Floor Level{totalFloorsCount > 1 ? 's' : ''} • {totalBedrooms} Bedrooms • {totalBathrooms} Bathrooms
                   </span>
                 </div>
-                <div className="flex items-center gap-3 text-xs font-mono">
-                  <span className="px-2.5 py-1 rounded bg-[#1F382F] text-[#DCE5DC]">
+                <div className="flex items-center gap-3">
+                  <span className="px-3 sm:px-3.5 py-1.5 rounded-lg bg-[#3A3532] text-[#F6E7DF] font-mono text-xs sm:text-[14px] font-bold">
                     Total Rooms: {totalRooms}
                   </span>
                 </div>
@@ -1157,95 +1471,105 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
 
             {/* 4. Floor-by-Floor Management & Room Allocation */}
             <div className="space-y-4 pt-2">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-xs uppercase tracking-wider font-semibold text-[#AD8B5E]">
+                  <h3 className="text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
                     3. Floor-wise Room Allocation
                   </h3>
-                  <p className="text-[11px] text-[#576059]">Add or rename floors, and allocate specific rooms per floor.</p>
+                  <p className="text-xs sm:text-[13px] text-[#716A64]">Add or rename floors, and allocate specific rooms per floor.</p>
                 </div>
                 <button
                   type="button"
                   onClick={handleAddFloor}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#F5F2EA] bg-[#29483D] hover:bg-[#1F382F] rounded-lg transition-colors shadow-xs"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-[13px] sm:text-[14px] font-bold text-white bg-[#24211F] hover:bg-[#3A3532] rounded-xl transition-colors shadow-xs cursor-pointer"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-4 h-4 stroke-[2.5]" />
                   <span>Add Floor Level</span>
                 </button>
               </div>
 
               {/* Floor Tabs */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[#E5DED2]">
-                {floors.map((floor, idx) => (
-                  <button
-                    key={floor.id}
-                    type="button"
-                    onClick={() => setActiveFloorIndex(idx)}
-                    className={`px-3.5 py-2 text-xs font-medium rounded-t-lg transition-all flex items-center gap-2 whitespace-nowrap ${
-                      activeFloorIndex === idx
-                        ? 'bg-white border-t border-l border-r border-[#E5DED2] text-[#29483D] font-bold shadow-xs'
-                        : 'text-[#576059] hover:text-[#262B27] hover:bg-[#DCE5DC]/40'
-                    }`}
-                  >
-                    <span>{floor.name}</span>
-                    <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#E5DED2] text-[#262B27] font-mono">
-                      {floor.rooms.length}
-                    </span>
-                  </button>
-                ))}
-              </div>
+              {floors.length > 0 && (
+                <div className="flex items-center gap-2 overflow-x-auto max-w-full pb-1 border-b border-[#E5DDD5]">
+                  {floors.map((floor, idx) => (
+                    <button
+                      key={floor.id}
+                      type="button"
+                      onClick={() => setActiveFloorIndex(idx)}
+                      className={`px-3.5 sm:px-4 py-2.5 min-h-[42px] sm:min-h-0 text-[13px] sm:text-[14px] font-semibold rounded-t-xl transition-all duration-150 flex items-center gap-2 sm:gap-2.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                        activeFloorIndex === idx
+                          ? 'bg-white border-t-2 border-t-[#C65D36] border-l border-r border-[#E5DDD5] text-[#24211F] shadow-xs'
+                          : 'text-[#716A64] hover:text-[#24211F] hover:bg-[#F6E7DF]/30'
+                      }`}
+                    >
+                      <span>{floor.name}</span>
+                      <span className="text-[12px] px-2 py-0.5 rounded-full bg-[#E5DDD5] text-[#24211F] font-mono font-bold">
+                        {floor.rooms.reduce((acc, r) => acc + (r.quantity || 1), 0)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
 
-              {/* Active Floor Content */}
-              {floors[activeFloorIndex] && (
-                <div className="bg-white rounded-xl border border-[#E5DED2] p-5 space-y-5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E5DED2]">
+              {/* Active Floor Content or Empty State */}
+              {floors.length === 0 ? (
+                <div className="p-6 sm:p-10 border border-dashed border-[#E5DDD5] rounded-2xl text-center space-y-3 bg-[#F6F3EE]/40">
+                  <p className="text-[15px] font-semibold text-[#24211F]">No floor levels configured yet.</p>
+                  <p className="text-xs sm:text-[14px] text-[#716A64] max-w-md mx-auto">
+                    Click &quot;Add Floor Level&quot; above to organize your building spaces, levels, and individual rooms.
+                  </p>
+                </div>
+              ) : floors[activeFloorIndex] && (
+                <div className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-6 space-y-5 sm:space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E5DDD5]">
                     <div className="flex-1 max-w-sm">
-                      <label className="block text-[10px] uppercase tracking-wider text-neutral-400 mb-1">
+                      <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1.5">
                         Floor Name
                       </label>
                       <input
                         type="text"
                         value={floors[activeFloorIndex].name}
                         onChange={(e) => handleFloorNameChange(activeFloorIndex, e.target.value)}
-                        className="w-full px-2.5 py-1.5 text-xs font-semibold text-[#262B27] bg-[#FAF8F5] border border-[#E5DED2] rounded-md focus:outline-none focus:ring-1 focus:ring-[#29483D]"
+                        className="w-full px-3.5 py-2 text-[14px] font-bold text-[#24211F] bg-[#F6F3EE] border border-[#E5DDD5] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36]"
                       />
                     </div>
 
-                    {floors.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveFloor(activeFloorIndex)}
-                        className="text-xs text-red-600 hover:text-red-700 flex items-center gap-1 self-start sm:self-auto px-2 py-1 rounded hover:bg-red-50"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Delete Floor</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setFloorToDelete(activeFloorIndex)}
+                      className="text-[13px] font-bold text-red-600 hover:text-red-700 flex items-center gap-1.5 self-start sm:self-auto px-3 py-1.5 rounded-lg hover:bg-red-50 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>Delete Floor</span>
+                    </button>
                   </div>
 
                   {/* Rooms list on this floor */}
-                  <div className="space-y-2">
-                    <span className="text-[11px] font-semibold text-[#262B27] block">
-                      Rooms on {floors[activeFloorIndex].name} ({floors[activeFloorIndex].rooms.length})
+                  <div className="space-y-3">
+                    <span className="text-[14px] font-bold text-[#24211F] block">
+                      Rooms on {floors[activeFloorIndex].name} ({floors[activeFloorIndex].rooms.reduce((acc, r) => acc + (r.quantity || 1), 0)})
                     </span>
 
                     {floors[activeFloorIndex].rooms.length === 0 ? (
-                      <p className="text-xs text-neutral-400 py-3 text-center">No rooms allocated to this floor yet.</p>
+                      <p className="text-[14px] text-[#716A64] py-4 text-center">No rooms allocated to this floor yet.</p>
                     ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {floors[activeFloorIndex].rooms.map((room) => (
                           <div
                             key={room.id}
-                            className="p-3 bg-[#FAF8F5] rounded-lg border border-[#E5DED2] flex items-center justify-between gap-3 text-xs"
+                            className="p-4 bg-[#F6F3EE] rounded-xl border border-[#E5DDD5] flex items-center justify-between gap-3 text-[14px]"
                           >
                             <div>
-                              <span className="font-semibold text-[#262B27] block">{room.customName}</span>
-                              <div className="text-[10px] text-[#576059] flex items-center gap-2 mt-0.5 font-mono">
-                                <span className="bg-[#DCE5DC] px-1.5 py-0.2 rounded text-[#29483D] font-sans font-medium">
+                              <span className="font-bold text-[#24211F] block text-[15px]">{room.customName}</span>
+                              <div className="text-[12px] text-[#716A64] flex items-center gap-2 mt-1 flex-wrap">
+                                <span className="bg-[#F6E7DF] px-2 py-0.5 rounded-md text-[#C65D36] font-semibold">
                                   {room.type}
                                 </span>
+                                <span className="font-semibold text-[#24211F]">Quantity: {room.quantity || 1}</span>
                                 {room.lengthFt && room.widthFt && (
-                                  <span>{room.lengthFt} ft × {room.widthFt} ft</span>
+                                  <span className="font-mono text-[#716A64]">
+                                    • Dimensions: {room.lengthFt} ft × {room.widthFt} ft
+                                  </span>
                                 )}
                               </div>
                             </div>
@@ -1254,18 +1578,18 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setEditingRoom({ floorIdx: activeFloorIndex, room: { ...room } })}
-                                className="p-1 text-[#576059] hover:text-[#29483D] rounded transition-colors"
+                                className="p-1.5 text-[#716A64] hover:text-[#C65D36] rounded-lg transition-colors cursor-pointer"
                                 title="Edit room"
                               >
-                                <Edit2 className="w-3.5 h-3.5" />
+                                <Edit2 className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleRemoveRoom(activeFloorIndex, room.id)}
-                                className="p-1 text-neutral-400 hover:text-red-600 rounded transition-colors"
+                                onClick={() => setRoomToDelete({ floorIdx: activeFloorIndex, roomId: room.id })}
+                                className="p-1.5 text-[#716A64] hover:text-red-600 rounded-lg transition-colors cursor-pointer"
                                 title="Remove room"
                               >
-                                <X className="w-3.5 h-3.5" />
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
                           </div>
@@ -1275,66 +1599,79 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                   </div>
 
                   {/* Inline Add Room form */}
-                  <div className="pt-4 border-t border-[#E5DED2] bg-[#FAF8F5]/60 p-4 rounded-xl space-y-3">
-                    <span className="text-xs font-semibold text-[#29483D] block">
+                  <div className="pt-4 sm:pt-5 border-t border-[#E5DDD5] bg-[#F6F3EE]/60 p-4 sm:p-5 rounded-xl space-y-3.5">
+                    <span className="text-[14px] font-bold text-[#C65D36] block">
                       + Add a Room to {floors[activeFloorIndex].name}
                     </span>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                      <div className="sm:col-span-1">
-                        <label className="block text-[10px] uppercase tracking-wider text-neutral-400 mb-1">Room Type</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                      <div>
+                        <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1">Room Type</label>
                         <select
                           value={newRoomType}
                           onChange={(e) => setNewRoomType(e.target.value as RoomType)}
-                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#E5DED2] rounded-md text-[#262B27]"
+                          className="w-full px-3 py-2.5 sm:py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-lg text-[#24211F] cursor-pointer"
                         >
+                          <option value="">Select room type...</option>
                           {ROOM_TYPE_OPTIONS.map((rt) => (
                             <option key={rt} value={rt}>{rt}</option>
                           ))}
                         </select>
                       </div>
 
-                      <div className="sm:col-span-1">
-                        <label className="block text-[10px] uppercase tracking-wider text-neutral-400 mb-1">Custom Name / Label</label>
+                      <div>
+                        <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1">Custom Name / Label</label>
                         <input
                           type="text"
                           value={newRoomName}
                           onChange={(e) => setNewRoomName(e.target.value)}
                           placeholder="e.g. Master Bedroom"
-                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#E5DED2] rounded-md text-[#262B27]"
+                          className="w-full px-3 py-2.5 sm:py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-lg text-[#24211F]"
                         />
                       </div>
 
-                      <div className="sm:col-span-1 flex gap-2">
-                        <div className="flex-1">
-                          <label className="block text-[10px] uppercase tracking-wider text-neutral-400 mb-1">Length (ft)</label>
+                      <div className="flex gap-2">
+                        <div className="flex-1 min-w-0">
+                          <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1">Length (ft)</label>
                           <input
                             type="number"
                             min={0}
                             value={newRoomLength}
                             onChange={(e) => setNewRoomLength(e.target.value ? Number(e.target.value) : '')}
                             placeholder="16"
-                            className="w-full px-2 py-1.5 text-xs bg-white border border-[#E5DED2] rounded-md text-[#262B27] font-mono"
+                            className="w-full px-3 py-2.5 sm:py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-lg text-[#24211F] font-mono"
                           />
                         </div>
-                        <div className="flex-1">
-                          <label className="block text-[10px] uppercase tracking-wider text-neutral-400 mb-1">Width (ft)</label>
+                        <div className="flex-1 min-w-0">
+                          <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1">Width (ft)</label>
                           <input
                             type="number"
                             min={0}
                             value={newRoomWidth}
                             onChange={(e) => setNewRoomWidth(e.target.value ? Number(e.target.value) : '')}
                             placeholder="14"
-                            className="w-full px-2 py-1.5 text-xs bg-white border border-[#E5DED2] rounded-md text-[#262B27] font-mono"
+                            className="w-full px-3 py-2.5 sm:py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-lg text-[#24211F] font-mono"
                           />
                         </div>
                       </div>
 
-                      <div className="sm:col-span-1 flex items-end">
+                      <div>
+                        <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1">Quantity</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={20}
+                          value={newRoomQuantity}
+                          onChange={(e) => setNewRoomQuantity(Math.max(1, Number(e.target.value)))}
+                          className="w-full px-3 py-2.5 sm:py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-lg text-[#24211F] font-mono font-bold"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2 lg:col-span-1 flex items-end">
                         <button
                           type="button"
                           onClick={() => handleAddRoomToFloor(activeFloorIndex)}
-                          className="w-full py-1.5 text-xs font-semibold text-white bg-[#29483D] hover:bg-[#1F382F] rounded-md transition-colors"
+                          className="w-full py-2.5 min-h-[44px] lg:min-h-0 text-[14px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-lg transition-colors cursor-pointer"
                         >
                           Add Room
                         </button>
@@ -1351,161 +1688,203 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
         {/* STEP 4: REVIEW & CREATE PROJECT */}
         {/* ========================================================================= */}
         {currentStep === 4 && (
-          <div className="space-y-6">
+          <div className="space-y-6 sm:space-y-7">
             <div>
-              <h2 className="text-xl font-serif font-semibold text-[#262B27]">Review Project Brief</h2>
-              <p className="text-xs text-[#576059] mt-1">
+              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#24211F] tracking-tight">Review Project Brief</h2>
+              <p className="text-xs sm:text-[15px] text-[#716A64] mt-1.5 leading-relaxed">
                 Confirm your site details and architectural spatial program before initializing the workspace.
               </p>
             </div>
 
             {/* Review Cards Grid */}
-            <div className="space-y-4">
+            <div className="space-y-4 sm:space-y-5">
               {/* Card 1: Identity & Location */}
-              <div className="bg-white rounded-xl border border-[#E5DED2] p-5 space-y-3">
-                <div className="flex items-center justify-between pb-2 border-b border-[#E5DED2]">
-                  <h3 className="text-xs uppercase tracking-wider font-semibold text-[#AD8B5E]">
+              <div className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#E5DDD5]">
+                  <h3 className="text-[12px] sm:text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
                     1. Identity & Location
                   </h3>
                   <button
                     type="button"
                     onClick={() => setCurrentStep(1)}
-                    className="text-xs text-[#29483D] hover:underline flex items-center gap-1 font-medium"
+                    className="text-[13px] sm:text-[14px] text-[#C65D36] hover:underline flex items-center gap-1.5 font-bold cursor-pointer py-1"
                   >
-                    <Edit2 className="w-3 h-3" />
+                    <Edit2 className="w-3.5 h-3.5" />
                     <span>Edit</span>
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                  <div>
-                    <span className="text-neutral-400 uppercase text-[10px] block">Project Name</span>
-                    <span className="font-semibold text-[#262B27] text-sm block mt-0.5">{name}</span>
+                <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4 text-[13px] sm:text-[14px]">
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Project Name</span>
+                    <span className="font-bold text-[#24211F] text-sm sm:text-base block mt-1 break-words">{name || 'Untitled Project'}</span>
                   </div>
-                  <div>
-                    <span className="text-neutral-400 uppercase text-[10px] block">Homeowner / Client</span>
-                    <span className="font-medium text-[#262B27] block mt-0.5">{clientName}</span>
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Homeowner / Client</span>
+                    <span className="font-semibold text-[#24211F] block mt-1 break-words">{clientName || 'Not specified'}</span>
                   </div>
-                  <div>
-                    <span className="text-neutral-400 uppercase text-[10px] block">City & State</span>
-                    <span className="font-medium text-[#262B27] block mt-0.5">{city}, {stateName}</span>
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">City & State</span>
+                    <span className="font-semibold text-[#24211F] block mt-1 break-words">
+                      {city || stateName ? `${city || ''}${city && stateName ? ', ' : ''}${stateName || ''}` : 'Not specified'}
+                    </span>
                   </div>
-                  <div>
-                    <span className="text-neutral-400 uppercase text-[10px] block">Country & {getPostalLabel(countryCode)}</span>
-                    <span className="font-medium text-[#262B27] block mt-0.5">{countryName} • {postalCode}</span>
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Country & {getPostalLabel(countryCode)}</span>
+                    <span className="font-semibold text-[#24211F] block mt-1 break-words">
+                      {countryName || postalCode ? `${countryName || ''}${countryName && postalCode ? ' • ' : ''}${postalCode || ''}` : 'Not specified'}
+                    </span>
                   </div>
                 </div>
 
                 {description && (
-                  <p className="text-xs text-[#576059] pt-2 border-t border-[#E5DED2]/40 italic">
+                  <p className="text-[13px] sm:text-[14px] text-[#716A64] pt-3 border-t border-[#E5DDD5]/50 italic leading-relaxed break-words">
                     "{description}"
                   </p>
                 )}
               </div>
 
               {/* Card 2: Plot & Site Details */}
-              <div className="bg-white rounded-xl border border-[#E5DED2] p-5 space-y-3">
-                <div className="flex items-center justify-between pb-2 border-b border-[#E5DED2]">
-                  <h3 className="text-xs uppercase tracking-wider font-semibold text-[#AD8B5E]">
+              <div className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#E5DDD5]">
+                  <h3 className="text-[12px] sm:text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
                     2. Plot & Site Details
                   </h3>
                   <button
                     type="button"
                     onClick={() => setCurrentStep(2)}
-                    className="text-xs text-[#29483D] hover:underline flex items-center gap-1 font-medium"
+                    className="text-[13px] sm:text-[14px] text-[#C65D36] hover:underline flex items-center gap-1.5 font-bold cursor-pointer py-1"
                   >
-                    <Edit2 className="w-3 h-3" />
+                    <Edit2 className="w-3.5 h-3.5" />
                     <span>Edit</span>
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                  <div>
-                    <span className="text-neutral-400 uppercase text-[10px] block">Plot Area</span>
-                    <span className="font-semibold text-[#262B27] text-sm block mt-0.5">
-                      {plotArea.toLocaleString()} {plotUnit}
+                <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4 text-[13px] sm:text-[14px]">
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Plot Area</span>
+                    <span className="font-bold text-[#24211F] text-sm sm:text-base block mt-1 font-mono">
+                      {formatPlotAreaDisplay(plotArea, plotUnit)}
                     </span>
                   </div>
-                  <div>
-                    <span className="text-neutral-400 uppercase text-[10px] block">Facing Orientation</span>
-                    <span className="font-medium text-[#262B27] block mt-0.5">{facing} facing</span>
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Plot Dimensions</span>
+                    <span className="font-semibold text-[#24211F] block mt-1 font-mono">
+                      {formatDimensionsDisplay(plotLength, plotWidth, plotUnit === 'sq. ft.' ? 'ft' : 'm')}
+                    </span>
                   </div>
-                  <div>
-                    <span className="text-neutral-400 uppercase text-[10px] block">Terrain & Drainage</span>
-                    <span className="font-medium text-[#262B27] block mt-0.5">{terrain} • {drainage}</span>
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Facing Orientation</span>
+                    <span className="font-semibold text-[#24211F] block mt-1">{facing ? `${facing} facing` : 'Not specified'}</span>
                   </div>
-                  <div>
-                    <span className="text-neutral-400 uppercase text-[10px] block">Road Access</span>
-                    <span className="font-medium text-[#262B27] block mt-0.5">{roadFacingSide} ({roadAccessType})</span>
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Road Access</span>
+                    <span className="font-semibold text-[#24211F] block mt-1 break-words">
+                      {roadFacingSide || roadAccessType ? `${roadFacingSide || 'Primary'} ${roadAccessType ? `(${roadAccessType})` : ''}` : 'Not specified'}
+                    </span>
                   </div>
                 </div>
               </div>
 
               {/* Card 3: House Typology & Spatial Allocation */}
-              <div className="bg-white rounded-xl border border-[#E5DED2] p-5 space-y-3">
-                <div className="flex items-center justify-between pb-2 border-b border-[#E5DED2]">
-                  <h3 className="text-xs uppercase tracking-wider font-semibold text-[#AD8B5E]">
+              <div className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E5DDD5]">
+                  <h3 className="text-[12px] sm:text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
                     3. House Configuration & Room Program
                   </h3>
                   <button
                     type="button"
                     onClick={() => setCurrentStep(3)}
-                    className="text-xs text-[#29483D] hover:underline flex items-center gap-1 font-medium"
+                    className="text-[13px] sm:text-[14px] text-[#C65D36] hover:underline flex items-center gap-1.5 font-bold cursor-pointer py-1 shrink-0"
                   >
-                    <Edit2 className="w-3 h-3" />
+                    <Edit2 className="w-3.5 h-3.5" />
                     <span>Edit</span>
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-                  <div>
-                    <span className="text-neutral-400 uppercase text-[10px] block">House Typology</span>
-                    <span className="font-semibold text-[#262B27] block mt-0.5">{houseType}</span>
+                <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4 text-[13px] sm:text-[14px]">
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">House Typology</span>
+                    <span className="font-bold text-[#24211F] block mt-1 break-words">{houseType || 'Not selected'}</span>
                   </div>
-                  <div>
-                    <span className="text-neutral-400 uppercase text-[10px] block">Architectural Style</span>
-                    <span className="font-semibold text-[#262B27] block mt-0.5">{architecturalStyle}</span>
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Architectural Style</span>
+                    <span className="font-bold text-[#24211F] block mt-1 break-words">{architecturalStyle || 'Not selected'}</span>
                   </div>
-                  <div>
-                    <span className="text-neutral-400 uppercase text-[10px] block">Total Floors</span>
-                    <span className="font-semibold text-[#262B27] block mt-0.5">{totalFloorsCount} Floor Levels</span>
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Total Floors</span>
+                    <span className="font-bold text-[#24211F] block mt-1">
+                      {totalFloorsCount > 0 ? `${totalFloorsCount} Floor Level${totalFloorsCount > 1 ? 's' : ''}` : 'No floors configured'}
+                    </span>
                   </div>
-                  <div>
-                    <span className="text-neutral-400 uppercase text-[10px] block">Bedrooms / Bathrooms</span>
-                    <span className="font-semibold text-[#262B27] block mt-0.5">{totalBedrooms} Beds • {totalBathrooms} Baths</span>
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Bedrooms / Bathrooms</span>
+                    <span className="font-bold text-[#24211F] block mt-1">{totalBedrooms} Beds • {totalBathrooms} Baths • {totalRooms} Total Rooms</span>
                   </div>
                 </div>
 
                 {/* Floor summaries breakdown */}
-                <div className="pt-2 border-t border-[#E5DED2]/60 space-y-1.5">
-                  <span className="text-[10px] uppercase tracking-wider text-neutral-400 block">Floor Breakdown</span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                    {floors.map((fl) => (
-                      <div key={fl.id} className="p-2.5 rounded bg-[#FAF8F5] border border-[#E5DED2]">
-                        <span className="font-semibold text-[#262B27] block text-xs">{fl.name}</span>
-                        <p className="text-[11px] text-[#576059] truncate mt-0.5">
-                          {fl.rooms.map((r) => r.customName).join(', ')}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
+                <div className="pt-3 border-t border-[#E5DDD5]/60 space-y-3">
+                  <span className="text-[12px] uppercase tracking-wider font-bold text-[#716A64] block">Detailed Room Program by Floor</span>
+                  {floors.length === 0 ? (
+                    <p className="text-[13px] text-[#716A64] italic">No floor levels or rooms configured yet.</p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[14px]">
+                      {floors.map((fl) => {
+                        const floorRoomTotal = fl.rooms.reduce((acc, r) => acc + (r.quantity || 1), 0)
+                        return (
+                          <div key={fl.id} className="p-3.5 sm:p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5] space-y-2.5">
+                            <div className="flex items-center justify-between pb-1.5 border-b border-[#E5DDD5]">
+                              <span className="font-bold text-[#24211F]">{fl.name}</span>
+                              <span className="text-[12px] font-semibold text-[#716A64] font-mono">
+                                {floorRoomTotal} Room{floorRoomTotal !== 1 ? 's' : ''}
+                              </span>
+                            </div>
+                            {fl.rooms.length > 0 ? (
+                              <div className="space-y-1.5">
+                                {fl.rooms.map((r) => (
+                                  <div key={r.id} className="text-[13px] flex flex-wrap items-center justify-between gap-1.5 text-[#24211F] py-0.5">
+                                    <div className="min-w-0">
+                                      <span className="font-semibold">{r.customName}</span>
+                                      <span className="text-[#716A64] text-[12px] ml-1.5">({r.type})</span>
+                                    </div>
+                                    <div className="text-[12px] text-[#716A64] font-mono flex items-center gap-2 shrink-0">
+                                      <span className="font-semibold text-[#24211F]">Qty: {r.quantity || 1}</span>
+                                      {r.lengthFt && r.widthFt && (
+                                        <span>• {r.lengthFt} ft × {r.widthFt} ft</span>
+                                      )}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="text-[13px] text-[#716A64] italic">No rooms added to this floor</p>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
 
               {/* Initial Project Target Budget Notice */}
-              <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E5DED2] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#F6F3EE] border border-[#E5DDD5] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h4 className="text-xs font-semibold text-[#262B27]">Target Budget & Currency</h4>
-                  <p className="text-[11px] text-[#576059] mt-0.5">
-                    Set your target capital. You will manage line items, categories, and contractor commitments in the separate Workspace Budget module.
+                  <div className="flex items-center gap-1.5">
+                    <h4 className="text-[15px] font-bold text-[#24211F]">Target Budget & Currency</h4>
+                    <InfoButton guidance={PLANNING_GUIDANCE.targetBudget} />
+                  </div>
+                  <p className="text-[13px] text-[#716A64] mt-1">
+                    {targetBudget ? `Target allocation set to ${selectedCurrencyCode} ${Number(targetBudget).toLocaleString()}` : 'Optional. You can leave this unset and manage costs in the Workspace Budget module.'}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col min-[380px]:flex-row items-stretch min-[380px]:items-center gap-2.5 w-full sm:w-auto">
                   <select
                     value={selectedCurrencyCode}
                     onChange={(e) => setSelectedCurrencyCode(e.target.value)}
-                    className="px-2.5 py-1.5 text-xs bg-white border border-[#E5DED2] rounded-lg text-[#262B27] font-semibold"
+                    className="px-3 py-2.5 sm:py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-xl text-[#24211F] font-bold cursor-pointer shrink-0"
                   >
                     {SUPPORTED_CURRENCIES.map((c) => (
                       <option key={c.code} value={c.code}>{c.code} ({c.symbol})</option>
@@ -1514,11 +1893,12 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
 
                   <input
                     type="number"
-                    min={100000}
+                    min={0}
                     step={100000}
                     value={targetBudget}
-                    onChange={(e) => setTargetBudget(Number(e.target.value))}
-                    className="w-36 px-2.5 py-1.5 text-xs bg-white border border-[#E5DED2] rounded-lg text-[#262B27] font-mono font-semibold"
+                    onChange={(e) => setTargetBudget(e.target.value ? Number(e.target.value) : '')}
+                    placeholder="Optional budget"
+                    className="w-full min-[380px]:flex-1 min-w-0 sm:w-44 px-3.5 py-2.5 sm:py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-xl text-[#24211F] font-mono font-bold"
                   />
                 </div>
               </div>
@@ -1529,25 +1909,42 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
         {/* ========================================================================= */}
         {/* BOTTOM ACTION BAR */}
         {/* ========================================================================= */}
-        <div className="mt-8 pt-5 border-t border-[#E5DED2] flex items-center justify-between">
-          <div>
+        {submitError && (
+          <div className="mt-6 p-3.5 rounded-xl bg-red-50 border border-red-200 text-[13px] text-red-800 flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+            <span>{submitError}</span>
+          </div>
+        )}
+
+        <div className="mt-8 sm:mt-10 pt-5 sm:pt-6 border-t border-[#E5DDD5] flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center justify-between sm:justify-start gap-2.5 w-full sm:w-auto">
             {currentStep > 1 && (
               <button
                 type="button"
                 onClick={handleBack}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-[#262B27] hover:bg-[#DCE5DC]/50 rounded-lg transition-colors border border-[#E5DED2]"
+                disabled={isSubmitting}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 min-h-[44px] sm:min-h-0 text-[13px] sm:text-[14px] font-bold text-[#24211F] hover:bg-[#F6E7DF]/40 rounded-xl transition-colors border border-[#E5DDD5] cursor-pointer disabled:opacity-60"
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
+                <ArrowLeft className="w-4 h-4" />
                 <span>Back</span>
               </button>
             )}
-          </div>
-
-          <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={onCancel}
-              className="px-4 py-2 text-xs font-medium text-[#576059] hover:text-[#262B27] transition-colors"
+              onClick={handleAttemptCancel}
+              disabled={isSubmitting}
+              className="sm:hidden flex-1 px-4 py-2.5 min-h-[44px] text-[13px] font-semibold text-[#716A64] hover:text-[#24211F] hover:bg-[#F6F3EE] rounded-xl border border-[#E5DDD5]/70 transition-colors cursor-pointer disabled:opacity-60"
+            >
+              Cancel
+            </button>
+          </div>
+
+          <div className="flex items-center gap-3.5 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={handleAttemptCancel}
+              disabled={isSubmitting}
+              className="hidden sm:inline-flex px-5 py-2.5 text-[14px] font-semibold text-[#716A64] hover:text-[#24211F] transition-colors cursor-pointer disabled:opacity-60"
             >
               Cancel
             </button>
@@ -1556,19 +1953,26 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
               <button
                 type="button"
                 onClick={handleNext}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-[#F5F2EA] bg-[#29483D] hover:bg-[#1F382F] rounded-lg transition-colors shadow-xs"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] sm:min-h-0 text-[14px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-sm cursor-pointer"
               >
                 <span>Continue</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => handleSubmit()}
-                className="inline-flex items-center gap-2 px-6 py-2.5 text-xs font-semibold text-[#F5F2EA] bg-[#29483D] hover:bg-[#1F382F] rounded-lg transition-colors shadow-xs"
+                disabled={isSubmitting}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 sm:px-7 py-3 min-h-[44px] sm:min-h-0 text-[14px] sm:text-[15px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-sm cursor-pointer disabled:opacity-60"
               >
-                <Check className="w-4 h-4" />
-                <span>Create Project & Open Workspace</span>
+                <Check className="w-4 h-4 stroke-[2.5] shrink-0" />
+                <span>
+                  {isSubmitting
+                    ? 'Saving...'
+                    : isEditing
+                    ? 'Save Changes'
+                    : 'Create Project & Open Workspace'}
+                </span>
               </button>
             )}
           </div>
@@ -1576,16 +1980,16 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
 
         {/* Room Edit Modal */}
         {editingRoom && (
-          <div className="fixed inset-0 z-50 bg-[#262B27]/40 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl border border-[#E5DED2] p-6 max-w-sm w-full shadow-xl space-y-4 text-xs">
-              <div className="border-b border-[#E5DED2] pb-3">
-                <h4 className="text-sm font-serif font-semibold text-[#262B27]">Edit Room Specification</h4>
-                <p className="text-[11px] text-[#576059]">Modify room name, category, or floor dimensions.</p>
+          <div className="fixed inset-0 z-50 bg-[#24211F]/50 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+            <div className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-7 max-w-md w-full shadow-2xl space-y-5 text-[14px] max-h-[90dvh] overflow-y-auto overscroll-contain">
+              <div className="border-b border-[#E5DDD5] pb-3.5">
+                <h4 className="text-lg sm:text-xl font-bold text-[#24211F]">Edit Room Specification</h4>
+                <p className="text-[13px] text-[#716A64] mt-1">Modify room name, category, or floor dimensions.</p>
               </div>
 
-              <form onSubmit={handleUpdateRoom} className="space-y-3">
+              <form onSubmit={handleUpdateRoom} className="space-y-4">
                 <div>
-                  <label className="block text-[10px] uppercase tracking-wider text-neutral-400 mb-1">Room Type</label>
+                  <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1.5">Room Type</label>
                   <select
                     value={editingRoom.room.type}
                     onChange={(e) =>
@@ -1594,7 +1998,7 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                         room: { ...editingRoom.room, type: e.target.value as RoomType },
                       })
                     }
-                    className="w-full px-2.5 py-1.5 bg-white border border-[#E5DED2] rounded-md text-[#262B27]"
+                    className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-[#24211F] font-medium cursor-pointer"
                   >
                     {ROOM_TYPE_OPTIONS.map((rt) => (
                       <option key={rt} value={rt}>{rt}</option>
@@ -1603,7 +2007,7 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase tracking-wider text-neutral-400 mb-1">Custom Room Name</label>
+                  <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1.5">Custom Room Name</label>
                   <input
                     type="text"
                     required
@@ -1614,13 +2018,13 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                         room: { ...editingRoom.room, customName: e.target.value },
                       })
                     }
-                    className="w-full px-2.5 py-1.5 bg-white border border-[#E5DED2] rounded-md text-[#262B27]"
+                    className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-[#24211F] font-semibold"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] uppercase tracking-wider text-neutral-400 mb-1">Length (ft)</label>
+                    <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1.5">Length (ft)</label>
                     <input
                       type="number"
                       min={0}
@@ -1634,11 +2038,11 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                           },
                         })
                       }
-                      className="w-full px-2.5 py-1.5 bg-white border border-[#E5DED2] rounded-md text-[#262B27] font-mono"
+                      className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-[#24211F] font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] uppercase tracking-wider text-neutral-400 mb-1">Width (ft)</label>
+                    <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1.5">Width (ft)</label>
                     <input
                       type="number"
                       min={0}
@@ -1652,13 +2056,13 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                           },
                         })
                       }
-                      className="w-full px-2.5 py-1.5 bg-white border border-[#E5DED2] rounded-md text-[#262B27] font-mono"
+                      className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-[#24211F] font-mono"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase tracking-wider text-neutral-400 mb-1">Quantity</label>
+                  <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1.5">Quantity</label>
                   <input
                     type="number"
                     min={1}
@@ -1673,21 +2077,21 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                         },
                       })
                     }
-                    className="w-full px-2.5 py-1.5 bg-white border border-[#E5DED2] rounded-md text-[#262B27] font-mono"
+                    className="w-full px-3.5 py-2.5 bg-white border border-[#E5DDD5] rounded-xl text-[#24211F] font-mono"
                   />
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E5DED2]">
+                <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3 pt-3.5 border-t border-[#E5DDD5]">
                   <button
                     type="button"
                     onClick={() => setEditingRoom(null)}
-                    className="px-3 py-1.5 text-xs text-[#576059] hover:bg-[#FAF8F5] rounded-lg transition-colors"
+                    className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-[14px] font-semibold text-[#716A64] hover:bg-[#F6F3EE] rounded-xl transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-1.5 text-xs font-semibold text-[#F5F2EA] bg-[#29483D] hover:bg-[#1F382F] rounded-lg transition-colors shadow-xs"
+                    className="w-full sm:w-auto px-5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-[14px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs cursor-pointer"
                   >
                     Save Changes
                   </button>
@@ -1696,6 +2100,66 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
             </div>
           </div>
         )}
+
+        {/* Protection & Action Confirmation Modals */}
+        <ConfirmModal
+          isOpen={showDiscardModal}
+          title="Discard Unsaved Changes?"
+          message="You have unsaved changes in this project setup. Are you sure you want to discard your progress and exit?"
+          confirmLabel="Discard Changes"
+          cancelLabel="Keep Editing"
+          variant="danger"
+          onConfirm={handleConfirmDiscard}
+          onCancel={() => setShowDiscardModal(false)}
+        />
+
+        <ConfirmModal
+          isOpen={floorToDelete !== null}
+          title="Delete Floor Level"
+          message="Are you sure you want to delete this floor? All rooms on this floor will also be removed."
+          confirmLabel="Confirm Delete"
+          cancelLabel="Cancel"
+          variant="danger"
+          onConfirm={() => {
+            if (floorToDelete !== null) {
+              handleRemoveFloor(floorToDelete)
+              setFloorToDelete(null)
+            }
+          }}
+          onCancel={() => setFloorToDelete(null)}
+        />
+
+        <ConfirmModal
+          isOpen={roomToDelete !== null}
+          title="Delete Room"
+          message="Are you sure you want to delete this room?"
+          confirmLabel="Confirm Delete"
+          cancelLabel="Cancel"
+          variant="danger"
+          onConfirm={() => {
+            if (roomToDelete) {
+              handleRemoveRoom(roomToDelete.floorIdx, roomToDelete.roomId)
+              setRoomToDelete(null)
+            }
+          }}
+          onCancel={() => setRoomToDelete(null)}
+        />
+
+        <ConfirmModal
+          isOpen={attachmentToDelete !== null}
+          title="Delete Attachment"
+          message={`Are you sure you want to delete "${attachmentToDelete?.name}"?`}
+          confirmLabel="Confirm Delete"
+          cancelLabel="Cancel"
+          variant="danger"
+          onConfirm={handleConfirmDeleteAttachment}
+          onCancel={() => setAttachmentToDelete(null)}
+        />
+
+        <DocumentPreviewModal
+          attachment={previewAttachment}
+          onClose={() => setPreviewAttachment(null)}
+        />
       </div>
     </div>
   )

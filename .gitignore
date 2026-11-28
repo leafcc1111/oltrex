@@ -31,3 +31,7 @@ dist-ssr
 # Local deployment configuration
 .vercel
 .wrangler
+
+# Agent runtime skills
+.agents/
+skills-lock.json
