@@ -643,32 +643,64 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
 
   return (
     <div
-      className="max-w-4xl mx-auto px-4 sm:px-6 py-10"
+      className="max-w-4xl mx-auto px-0 sm:px-4 lg:px-6 py-1 sm:py-6 lg:py-10"
       ref={formRef}
       onKeyDown={(e) => handleEnterKeyNavigation(e, formRef.current)}
       data-form-container="true"
     >
       {/* Top Navigation */}
-      <div className="flex items-center justify-between mb-8 pb-5 border-b border-[#E5DDD5]">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-5 sm:mb-8 pb-3.5 sm:pb-5 border-b border-[#E5DDD5]">
         <button
           type="button"
           onClick={handleAttemptCancel}
-          className="inline-flex items-center gap-2 text-[14px] font-semibold text-[#716A64] hover:text-[#24211F] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[40px] sm:min-h-0 text-[13px] sm:text-[14px] font-semibold text-[#716A64] hover:text-[#24211F] transition-colors cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4 shrink-0" />
           <span>{isEditing ? 'Exit to Workspace' : 'Exit to Portfolio'}</span>
         </button>
 
-        <div className="flex items-center gap-2">
-          <span className="text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-[12px] sm:text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
             Step {currentStep} of {totalSteps}
           </span>
         </div>
       </div>
 
       {/* Step Tracker Indicator */}
-      <div className="mb-10">
-        <div className="grid grid-cols-4 gap-3">
+      <div className="mb-6 sm:mb-10">
+        {/* Compact Mobile Step Indicator */}
+        <div className="sm:hidden space-y-2.5">
+          <div className="grid grid-cols-4 gap-2">
+            {[1, 2, 3, 4].map((num) => (
+              <div
+                key={num}
+                className={`h-2 rounded-full transition-all duration-300 ${
+                  currentStep >= num ? 'bg-[#C65D36]' : 'bg-[#E5DDD5]'
+                }`}
+              />
+            ))}
+          </div>
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-bold text-[#24211F]">
+              {currentStep}.{' '}
+              {currentStep === 1
+                ? 'Identity & Location'
+                : currentStep === 2
+                ? 'Plot & Site Details'
+                : currentStep === 3
+                ? 'House & Room Planning'
+                : isEditing
+                ? 'Review & Save'
+                : 'Review & Create'}
+            </span>
+            <span className="text-[#716A64] font-mono">
+              {currentStep}/{totalSteps}
+            </span>
+          </div>
+        </div>
+
+        {/* Tablet & Desktop 4-Column Step Tracker */}
+        <div className="hidden sm:grid grid-cols-4 gap-3">
           {[
             { num: 1, label: 'Identity & Location' },
             { num: 2, label: 'Plot & Site Details' },
@@ -694,16 +726,16 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
       </div>
 
       {/* Main Form Card */}
-      <div className="bg-white rounded-2xl border border-[#E5DDD5] p-7 sm:p-11 shadow-[0_2px_8px_rgba(36,33,31,0.04)]">
+      <div className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-7 lg:p-11 shadow-[0_2px_8px_rgba(36,33,31,0.04)]">
 
         {/* ========================================================================= */}
         {/* STEP 1: PROJECT IDENTITY & STRUCTURED ADDRESS */}
         {/* ========================================================================= */}
         {currentStep === 1 && (
-          <div className="space-y-7">
+          <div className="space-y-5 sm:space-y-7">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#24211F] tracking-tight">Project Identity & Location</h2>
-              <p className="text-[15px] text-[#716A64] mt-1.5 leading-relaxed">
+              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#24211F] tracking-tight">Project Identity & Location</h2>
+              <p className="text-xs sm:text-[15px] text-[#716A64] mt-1.5 leading-relaxed">
                 Establish the project title, homeowner name, and complete structured geographical address.
               </p>
             </div>
@@ -778,14 +810,14 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
 
               {/* City / Town Selection */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <label className="block text-[14px] font-semibold text-[#24211F]">
                     City / Town <span className="text-[#C65D36]">*</span>
                   </label>
                   <button
                     type="button"
                     onClick={() => setIsManualCity(!isManualCity)}
-                    className="text-[13px] font-semibold text-[#C65D36] hover:text-[#A94A2B] hover:underline cursor-pointer"
+                    className="text-[12px] sm:text-[13px] font-semibold text-[#C65D36] hover:text-[#A94A2B] hover:underline cursor-pointer"
                   >
                     {isManualCity ? 'Select from list' : 'City not listed? Enter manually'}
                   </button>
@@ -891,10 +923,10 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
         {/* STEP 2: PLOT & SITE DETAILS */}
         {/* ========================================================================= */}
         {currentStep === 2 && (
-          <div className="space-y-8">
+          <div className="space-y-6 sm:space-y-8">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#24211F] tracking-tight">Plot & Site Details</h2>
-              <p className="text-[15px] text-[#716A64] mt-1.5 leading-relaxed">
+              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#24211F] tracking-tight">Plot & Site Details</h2>
+              <p className="text-xs sm:text-[15px] text-[#716A64] mt-1.5 leading-relaxed">
                 Enter site dimensions, physical orientation, terrain, and utility infrastructure readiness.
               </p>
             </div>
@@ -944,12 +976,12 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                         setPlotArea(val)
                       }}
                       placeholder="e.g. 5000 (or leave empty)"
-                      className="w-full px-3.5 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36] font-mono font-medium"
+                      className="min-w-0 flex-1 px-3.5 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36] font-mono font-medium"
                     />
                     <select
                       value={plotUnit}
                       onChange={(e) => setPlotUnit(e.target.value as 'sq. ft.' | 'sq. m.')}
-                      className="px-3 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none text-[#24211F] font-semibold cursor-pointer"
+                      className="px-3 py-2.5 text-[14px] bg-white border border-[#E5DDD5] rounded-xl focus:outline-none text-[#24211F] font-semibold cursor-pointer shrink-0"
                     >
                       <option value="sq. ft.">sq. ft.</option>
                       <option value="sq. m.">sq. m.</option>
@@ -1241,16 +1273,16 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
 
             {/* Section E: Site Attachments / Survey Documents */}
             <div className="space-y-3 pt-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h3 className="text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
                     4. Site Surveys & Document Uploads
                   </h3>
-                  <p className="text-[13px] text-[#716A64]">
+                  <p className="text-xs sm:text-[13px] text-[#716A64]">
                     Attach boundary surveys, contour plots, soil reports, or title deeds (PDF, PNG, JPG, WEBP, SVG &bull; Max 20MB). Stored locally in your browser.
                   </p>
                 </div>
-                <div>
+                <div className="shrink-0 w-full sm:w-auto">
                   <input
                     type="file"
                     ref={fileInputRef}
@@ -1262,7 +1294,7 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                     type="button"
                     disabled={isUploading}
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3.5 py-2 text-[13px] font-semibold text-[#C65D36] bg-[#F6E7DF] hover:bg-[#F6E7DF]/80 rounded-lg border border-[#F6E7DF] transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                    className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-[13px] font-semibold text-[#C65D36] bg-[#F6E7DF] hover:bg-[#F6E7DF]/80 rounded-lg border border-[#F6E7DF] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                   >
                     <Upload className="w-4 h-4" />
                     <span>{isUploading ? 'Saving...' : 'Attach Document'}</span>
@@ -1333,10 +1365,10 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
         {/* STEP 3: HOUSE CONFIGURATION & ROOM PLANNING */}
         {/* ========================================================================= */}
         {currentStep === 3 && (
-          <div className="space-y-8">
+          <div className="space-y-6 sm:space-y-8">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#24211F] tracking-tight">House Configuration & Room Planning</h2>
-              <p className="text-[15px] text-[#716A64] mt-1.5 leading-relaxed">
+              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#24211F] tracking-tight">House Configuration & Room Planning</h2>
+              <p className="text-xs sm:text-[15px] text-[#716A64] mt-1.5 leading-relaxed">
                 Select your building typology, architectural style, and configure your building floor by floor.
               </p>
             </div>
@@ -1419,18 +1451,18 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
             </div>
 
             {/* 3. Automatic Room & Floor Statistics Bar */}
-            <div className="p-5 rounded-2xl bg-[#24211F] text-white shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="p-4 sm:p-5 rounded-2xl bg-[#24211F] text-white shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
                 <div>
-                  <span className="text-[12px] uppercase tracking-wider text-[#F6E7DF] font-bold block mb-1">
+                  <span className="text-[11px] sm:text-[12px] uppercase tracking-wider text-[#F6E7DF] font-bold block mb-1">
                     Building Program Summary
                   </span>
-                  <span className="text-xl sm:text-2xl font-extrabold text-white">
+                  <span className="text-base sm:text-xl lg:text-2xl font-extrabold text-white">
                     {totalFloorsCount} Floor Level{totalFloorsCount > 1 ? 's' : ''} • {totalBedrooms} Bedrooms • {totalBathrooms} Bathrooms
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="px-3.5 py-1.5 rounded-lg bg-[#3A3532] text-[#F6E7DF] font-mono text-[14px] font-bold">
+                  <span className="px-3 sm:px-3.5 py-1.5 rounded-lg bg-[#3A3532] text-[#F6E7DF] font-mono text-xs sm:text-[14px] font-bold">
                     Total Rooms: {totalRooms}
                   </span>
                 </div>
@@ -1444,12 +1476,12 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                   <h3 className="text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
                     3. Floor-wise Room Allocation
                   </h3>
-                  <p className="text-[13px] text-[#716A64]">Add or rename floors, and allocate specific rooms per floor.</p>
+                  <p className="text-xs sm:text-[13px] text-[#716A64]">Add or rename floors, and allocate specific rooms per floor.</p>
                 </div>
                 <button
                   type="button"
                   onClick={handleAddFloor}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-[14px] font-bold text-white bg-[#24211F] hover:bg-[#3A3532] rounded-xl transition-colors shadow-xs cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-[13px] sm:text-[14px] font-bold text-white bg-[#24211F] hover:bg-[#3A3532] rounded-xl transition-colors shadow-xs cursor-pointer"
                 >
                   <Plus className="w-4 h-4 stroke-[2.5]" />
                   <span>Add Floor Level</span>
@@ -1458,13 +1490,13 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
 
               {/* Floor Tabs */}
               {floors.length > 0 && (
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-[#E5DDD5]">
+                <div className="flex items-center gap-2 overflow-x-auto max-w-full pb-1 border-b border-[#E5DDD5]">
                   {floors.map((floor, idx) => (
                     <button
                       key={floor.id}
                       type="button"
                       onClick={() => setActiveFloorIndex(idx)}
-                      className={`px-4 py-2.5 text-[14px] font-semibold rounded-t-xl transition-all duration-150 flex items-center gap-2.5 whitespace-nowrap cursor-pointer ${
+                      className={`px-3.5 sm:px-4 py-2.5 min-h-[42px] sm:min-h-0 text-[13px] sm:text-[14px] font-semibold rounded-t-xl transition-all duration-150 flex items-center gap-2 sm:gap-2.5 whitespace-nowrap shrink-0 cursor-pointer ${
                         activeFloorIndex === idx
                           ? 'bg-white border-t-2 border-t-[#C65D36] border-l border-r border-[#E5DDD5] text-[#24211F] shadow-xs'
                           : 'text-[#716A64] hover:text-[#24211F] hover:bg-[#F6E7DF]/30'
@@ -1481,14 +1513,14 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
 
               {/* Active Floor Content or Empty State */}
               {floors.length === 0 ? (
-                <div className="p-10 border border-dashed border-[#E5DDD5] rounded-2xl text-center space-y-3 bg-[#F6F3EE]/40">
+                <div className="p-6 sm:p-10 border border-dashed border-[#E5DDD5] rounded-2xl text-center space-y-3 bg-[#F6F3EE]/40">
                   <p className="text-[15px] font-semibold text-[#24211F]">No floor levels configured yet.</p>
-                  <p className="text-[14px] text-[#716A64] max-w-md mx-auto">
+                  <p className="text-xs sm:text-[14px] text-[#716A64] max-w-md mx-auto">
                     Click &quot;Add Floor Level&quot; above to organize your building spaces, levels, and individual rooms.
                   </p>
                 </div>
               ) : floors[activeFloorIndex] && (
-                <div className="bg-white rounded-2xl border border-[#E5DDD5] p-6 space-y-6">
+                <div className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-6 space-y-5 sm:space-y-6">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E5DDD5]">
                     <div className="flex-1 max-w-sm">
                       <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1.5">
@@ -1567,18 +1599,18 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                   </div>
 
                   {/* Inline Add Room form */}
-                  <div className="pt-5 border-t border-[#E5DDD5] bg-[#F6F3EE]/60 p-5 rounded-xl space-y-3.5">
+                  <div className="pt-4 sm:pt-5 border-t border-[#E5DDD5] bg-[#F6F3EE]/60 p-4 sm:p-5 rounded-xl space-y-3.5">
                     <span className="text-[14px] font-bold text-[#C65D36] block">
                       + Add a Room to {floors[activeFloorIndex].name}
                     </span>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-                      <div className="sm:col-span-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                      <div>
                         <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1">Room Type</label>
                         <select
                           value={newRoomType}
                           onChange={(e) => setNewRoomType(e.target.value as RoomType)}
-                          className="w-full px-3 py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-lg text-[#24211F] cursor-pointer"
+                          className="w-full px-3 py-2.5 sm:py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-lg text-[#24211F] cursor-pointer"
                         >
                           <option value="">Select room type...</option>
                           {ROOM_TYPE_OPTIONS.map((rt) => (
@@ -1587,19 +1619,19 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                         </select>
                       </div>
 
-                      <div className="sm:col-span-1">
+                      <div>
                         <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1">Custom Name / Label</label>
                         <input
                           type="text"
                           value={newRoomName}
                           onChange={(e) => setNewRoomName(e.target.value)}
                           placeholder="e.g. Master Bedroom"
-                          className="w-full px-3 py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-lg text-[#24211F]"
+                          className="w-full px-3 py-2.5 sm:py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-lg text-[#24211F]"
                         />
                       </div>
 
-                      <div className="sm:col-span-1 flex gap-2">
-                        <div className="flex-1">
+                      <div className="flex gap-2">
+                        <div className="flex-1 min-w-0">
                           <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1">Length (ft)</label>
                           <input
                             type="number"
@@ -1607,10 +1639,10 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                             value={newRoomLength}
                             onChange={(e) => setNewRoomLength(e.target.value ? Number(e.target.value) : '')}
                             placeholder="16"
-                            className="w-full px-3 py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-lg text-[#24211F] font-mono"
+                            className="w-full px-3 py-2.5 sm:py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-lg text-[#24211F] font-mono"
                           />
                         </div>
-                        <div className="flex-1">
+                        <div className="flex-1 min-w-0">
                           <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1">Width (ft)</label>
                           <input
                             type="number"
@@ -1618,12 +1650,12 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                             value={newRoomWidth}
                             onChange={(e) => setNewRoomWidth(e.target.value ? Number(e.target.value) : '')}
                             placeholder="14"
-                            className="w-full px-3 py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-lg text-[#24211F] font-mono"
+                            className="w-full px-3 py-2.5 sm:py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-lg text-[#24211F] font-mono"
                           />
                         </div>
                       </div>
 
-                      <div className="sm:col-span-1">
+                      <div>
                         <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1">Quantity</label>
                         <input
                           type="number"
@@ -1631,15 +1663,15 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                           max={20}
                           value={newRoomQuantity}
                           onChange={(e) => setNewRoomQuantity(Math.max(1, Number(e.target.value)))}
-                          className="w-full px-3 py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-lg text-[#24211F] font-mono font-bold"
+                          className="w-full px-3 py-2.5 sm:py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-lg text-[#24211F] font-mono font-bold"
                         />
                       </div>
 
-                      <div className="sm:col-span-1 flex items-end">
+                      <div className="sm:col-span-2 lg:col-span-1 flex items-end">
                         <button
                           type="button"
                           onClick={() => handleAddRoomToFloor(activeFloorIndex)}
-                          className="w-full py-2.5 text-[14px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-lg transition-colors cursor-pointer"
+                          className="w-full py-2.5 min-h-[44px] lg:min-h-0 text-[14px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-lg transition-colors cursor-pointer"
                         >
                           Add Room
                         </button>
@@ -1656,98 +1688,98 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
         {/* STEP 4: REVIEW & CREATE PROJECT */}
         {/* ========================================================================= */}
         {currentStep === 4 && (
-          <div className="space-y-7">
+          <div className="space-y-6 sm:space-y-7">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#24211F] tracking-tight">Review Project Brief</h2>
-              <p className="text-[15px] text-[#716A64] mt-1.5 leading-relaxed">
+              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#24211F] tracking-tight">Review Project Brief</h2>
+              <p className="text-xs sm:text-[15px] text-[#716A64] mt-1.5 leading-relaxed">
                 Confirm your site details and architectural spatial program before initializing the workspace.
               </p>
             </div>
 
             {/* Review Cards Grid */}
-            <div className="space-y-5">
+            <div className="space-y-4 sm:space-y-5">
               {/* Card 1: Identity & Location */}
-              <div className="bg-white rounded-2xl border border-[#E5DDD5] p-6 space-y-4">
+              <div className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-6 space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[#E5DDD5]">
-                  <h3 className="text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
+                  <h3 className="text-[12px] sm:text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
                     1. Identity & Location
                   </h3>
                   <button
                     type="button"
                     onClick={() => setCurrentStep(1)}
-                    className="text-[14px] text-[#C65D36] hover:underline flex items-center gap-1.5 font-bold cursor-pointer"
+                    className="text-[13px] sm:text-[14px] text-[#C65D36] hover:underline flex items-center gap-1.5 font-bold cursor-pointer py-1"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
                     <span>Edit</span>
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[14px]">
-                  <div>
-                    <span className="text-[#716A64] uppercase text-[12px] font-bold block">Project Name</span>
-                    <span className="font-bold text-[#24211F] text-base block mt-1">{name || 'Untitled Project'}</span>
+                <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4 text-[13px] sm:text-[14px]">
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Project Name</span>
+                    <span className="font-bold text-[#24211F] text-sm sm:text-base block mt-1 break-words">{name || 'Untitled Project'}</span>
                   </div>
-                  <div>
-                    <span className="text-[#716A64] uppercase text-[12px] font-bold block">Homeowner / Client</span>
-                    <span className="font-semibold text-[#24211F] block mt-1">{clientName || 'Not specified'}</span>
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Homeowner / Client</span>
+                    <span className="font-semibold text-[#24211F] block mt-1 break-words">{clientName || 'Not specified'}</span>
                   </div>
-                  <div>
-                    <span className="text-[#716A64] uppercase text-[12px] font-bold block">City & State</span>
-                    <span className="font-semibold text-[#24211F] block mt-1">
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">City & State</span>
+                    <span className="font-semibold text-[#24211F] block mt-1 break-words">
                       {city || stateName ? `${city || ''}${city && stateName ? ', ' : ''}${stateName || ''}` : 'Not specified'}
                     </span>
                   </div>
-                  <div>
-                    <span className="text-[#716A64] uppercase text-[12px] font-bold block">Country & {getPostalLabel(countryCode)}</span>
-                    <span className="font-semibold text-[#24211F] block mt-1">
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Country & {getPostalLabel(countryCode)}</span>
+                    <span className="font-semibold text-[#24211F] block mt-1 break-words">
                       {countryName || postalCode ? `${countryName || ''}${countryName && postalCode ? ' • ' : ''}${postalCode || ''}` : 'Not specified'}
                     </span>
                   </div>
                 </div>
 
                 {description && (
-                  <p className="text-[14px] text-[#716A64] pt-3 border-t border-[#E5DDD5]/50 italic leading-relaxed">
+                  <p className="text-[13px] sm:text-[14px] text-[#716A64] pt-3 border-t border-[#E5DDD5]/50 italic leading-relaxed break-words">
                     "{description}"
                   </p>
                 )}
               </div>
 
               {/* Card 2: Plot & Site Details */}
-              <div className="bg-white rounded-2xl border border-[#E5DDD5] p-6 space-y-4">
+              <div className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-6 space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-[#E5DDD5]">
-                  <h3 className="text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
+                  <h3 className="text-[12px] sm:text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
                     2. Plot & Site Details
                   </h3>
                   <button
                     type="button"
                     onClick={() => setCurrentStep(2)}
-                    className="text-[14px] text-[#C65D36] hover:underline flex items-center gap-1.5 font-bold cursor-pointer"
+                    className="text-[13px] sm:text-[14px] text-[#C65D36] hover:underline flex items-center gap-1.5 font-bold cursor-pointer py-1"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
                     <span>Edit</span>
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[14px]">
-                  <div>
-                    <span className="text-[#716A64] uppercase text-[12px] font-bold block">Plot Area</span>
-                    <span className="font-bold text-[#24211F] text-base block mt-1 font-mono">
+                <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4 text-[13px] sm:text-[14px]">
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Plot Area</span>
+                    <span className="font-bold text-[#24211F] text-sm sm:text-base block mt-1 font-mono">
                       {formatPlotAreaDisplay(plotArea, plotUnit)}
                     </span>
                   </div>
-                  <div>
-                    <span className="text-[#716A64] uppercase text-[12px] font-bold block">Plot Dimensions</span>
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Plot Dimensions</span>
                     <span className="font-semibold text-[#24211F] block mt-1 font-mono">
                       {formatDimensionsDisplay(plotLength, plotWidth, plotUnit === 'sq. ft.' ? 'ft' : 'm')}
                     </span>
                   </div>
-                  <div>
-                    <span className="text-[#716A64] uppercase text-[12px] font-bold block">Facing Orientation</span>
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Facing Orientation</span>
                     <span className="font-semibold text-[#24211F] block mt-1">{facing ? `${facing} facing` : 'Not specified'}</span>
                   </div>
-                  <div>
-                    <span className="text-[#716A64] uppercase text-[12px] font-bold block">Road Access</span>
-                    <span className="font-semibold text-[#24211F] block mt-1">
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Road Access</span>
+                    <span className="font-semibold text-[#24211F] block mt-1 break-words">
                       {roadFacingSide || roadAccessType ? `${roadFacingSide || 'Primary'} ${roadAccessType ? `(${roadAccessType})` : ''}` : 'Not specified'}
                     </span>
                   </div>
@@ -1755,38 +1787,38 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
               </div>
 
               {/* Card 3: House Typology & Spatial Allocation */}
-              <div className="bg-white rounded-2xl border border-[#E5DDD5] p-6 space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[#E5DDD5]">
-                  <h3 className="text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
+              <div className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E5DDD5]">
+                  <h3 className="text-[12px] sm:text-[13px] uppercase tracking-wider font-bold text-[#C65D36]">
                     3. House Configuration & Room Program
                   </h3>
                   <button
                     type="button"
                     onClick={() => setCurrentStep(3)}
-                    className="text-[14px] text-[#C65D36] hover:underline flex items-center gap-1.5 font-bold cursor-pointer"
+                    className="text-[13px] sm:text-[14px] text-[#C65D36] hover:underline flex items-center gap-1.5 font-bold cursor-pointer py-1 shrink-0"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
                     <span>Edit</span>
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[14px]">
-                  <div>
-                    <span className="text-[#716A64] uppercase text-[12px] font-bold block">House Typology</span>
-                    <span className="font-bold text-[#24211F] block mt-1">{houseType || 'Not selected'}</span>
+                <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4 text-[13px] sm:text-[14px]">
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">House Typology</span>
+                    <span className="font-bold text-[#24211F] block mt-1 break-words">{houseType || 'Not selected'}</span>
                   </div>
-                  <div>
-                    <span className="text-[#716A64] uppercase text-[12px] font-bold block">Architectural Style</span>
-                    <span className="font-bold text-[#24211F] block mt-1">{architecturalStyle || 'Not selected'}</span>
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Architectural Style</span>
+                    <span className="font-bold text-[#24211F] block mt-1 break-words">{architecturalStyle || 'Not selected'}</span>
                   </div>
-                  <div>
-                    <span className="text-[#716A64] uppercase text-[12px] font-bold block">Total Floors</span>
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Total Floors</span>
                     <span className="font-bold text-[#24211F] block mt-1">
                       {totalFloorsCount > 0 ? `${totalFloorsCount} Floor Level${totalFloorsCount > 1 ? 's' : ''}` : 'No floors configured'}
                     </span>
                   </div>
-                  <div>
-                    <span className="text-[#716A64] uppercase text-[12px] font-bold block">Bedrooms / Bathrooms</span>
+                  <div className="min-w-0">
+                    <span className="text-[#716A64] uppercase text-[11px] sm:text-[12px] font-bold block">Bedrooms / Bathrooms</span>
                     <span className="font-bold text-[#24211F] block mt-1">{totalBedrooms} Beds • {totalBathrooms} Baths • {totalRooms} Total Rooms</span>
                   </div>
                 </div>
@@ -1801,7 +1833,7 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                       {floors.map((fl) => {
                         const floorRoomTotal = fl.rooms.reduce((acc, r) => acc + (r.quantity || 1), 0)
                         return (
-                          <div key={fl.id} className="p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5] space-y-2.5">
+                          <div key={fl.id} className="p-3.5 sm:p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5] space-y-2.5">
                             <div className="flex items-center justify-between pb-1.5 border-b border-[#E5DDD5]">
                               <span className="font-bold text-[#24211F]">{fl.name}</span>
                               <span className="text-[12px] font-semibold text-[#716A64] font-mono">
@@ -1811,12 +1843,12 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                             {fl.rooms.length > 0 ? (
                               <div className="space-y-1.5">
                                 {fl.rooms.map((r) => (
-                                  <div key={r.id} className="text-[13px] flex items-center justify-between text-[#24211F] py-0.5">
-                                    <div>
+                                  <div key={r.id} className="text-[13px] flex flex-wrap items-center justify-between gap-1.5 text-[#24211F] py-0.5">
+                                    <div className="min-w-0">
                                       <span className="font-semibold">{r.customName}</span>
                                       <span className="text-[#716A64] text-[12px] ml-1.5">({r.type})</span>
                                     </div>
-                                    <div className="text-[12px] text-[#716A64] font-mono flex items-center gap-2">
+                                    <div className="text-[12px] text-[#716A64] font-mono flex items-center gap-2 shrink-0">
                                       <span className="font-semibold text-[#24211F]">Qty: {r.quantity || 1}</span>
                                       {r.lengthFt && r.widthFt && (
                                         <span>• {r.lengthFt} ft × {r.widthFt} ft</span>
@@ -1837,7 +1869,7 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
               </div>
 
               {/* Initial Project Target Budget Notice */}
-              <div className="p-5 rounded-2xl bg-[#F6F3EE] border border-[#E5DDD5] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#F6F3EE] border border-[#E5DDD5] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-1.5">
                     <h4 className="text-[15px] font-bold text-[#24211F]">Target Budget & Currency</h4>
@@ -1848,11 +1880,11 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-col min-[380px]:flex-row items-stretch min-[380px]:items-center gap-2.5 w-full sm:w-auto">
                   <select
                     value={selectedCurrencyCode}
                     onChange={(e) => setSelectedCurrencyCode(e.target.value)}
-                    className="px-3 py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-xl text-[#24211F] font-bold cursor-pointer"
+                    className="px-3 py-2.5 sm:py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-xl text-[#24211F] font-bold cursor-pointer shrink-0"
                   >
                     {SUPPORTED_CURRENCIES.map((c) => (
                       <option key={c.code} value={c.code}>{c.code} ({c.symbol})</option>
@@ -1866,7 +1898,7 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                     value={targetBudget}
                     onChange={(e) => setTargetBudget(e.target.value ? Number(e.target.value) : '')}
                     placeholder="Optional budget"
-                    className="w-44 px-3.5 py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-xl text-[#24211F] font-mono font-bold"
+                    className="w-full min-[380px]:flex-1 min-w-0 sm:w-44 px-3.5 py-2.5 sm:py-2 text-[14px] bg-white border border-[#E5DDD5] rounded-xl text-[#24211F] font-mono font-bold"
                   />
                 </div>
               </div>
@@ -1884,27 +1916,35 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
           </div>
         )}
 
-        <div className="mt-10 pt-6 border-t border-[#E5DDD5] flex items-center justify-between">
-          <div>
+        <div className="mt-8 sm:mt-10 pt-5 sm:pt-6 border-t border-[#E5DDD5] flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center justify-between sm:justify-start gap-2.5 w-full sm:w-auto">
             {currentStep > 1 && (
               <button
                 type="button"
                 onClick={handleBack}
                 disabled={isSubmitting}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-[14px] font-bold text-[#24211F] hover:bg-[#F6E7DF]/40 rounded-xl transition-colors border border-[#E5DDD5] cursor-pointer disabled:opacity-60"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 min-h-[44px] sm:min-h-0 text-[13px] sm:text-[14px] font-bold text-[#24211F] hover:bg-[#F6E7DF]/40 rounded-xl transition-colors border border-[#E5DDD5] cursor-pointer disabled:opacity-60"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Back</span>
               </button>
             )}
-          </div>
-
-          <div className="flex items-center gap-3.5">
             <button
               type="button"
               onClick={handleAttemptCancel}
               disabled={isSubmitting}
-              className="px-5 py-2.5 text-[14px] font-semibold text-[#716A64] hover:text-[#24211F] transition-colors cursor-pointer disabled:opacity-60"
+              className="sm:hidden flex-1 px-4 py-2.5 min-h-[44px] text-[13px] font-semibold text-[#716A64] hover:text-[#24211F] hover:bg-[#F6F3EE] rounded-xl border border-[#E5DDD5]/70 transition-colors cursor-pointer disabled:opacity-60"
+            >
+              Cancel
+            </button>
+          </div>
+
+          <div className="flex items-center gap-3.5 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={handleAttemptCancel}
+              disabled={isSubmitting}
+              className="hidden sm:inline-flex px-5 py-2.5 text-[14px] font-semibold text-[#716A64] hover:text-[#24211F] transition-colors cursor-pointer disabled:opacity-60"
             >
               Cancel
             </button>
@@ -1913,7 +1953,7 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
               <button
                 type="button"
                 onClick={handleNext}
-                className="inline-flex items-center gap-2 px-6 py-3 text-[14px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-sm cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] sm:min-h-0 text-[14px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-sm cursor-pointer"
               >
                 <span>Continue</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1923,9 +1963,9 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                 type="button"
                 onClick={() => handleSubmit()}
                 disabled={isSubmitting}
-                className="inline-flex items-center gap-2 px-7 py-3 text-[15px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-sm cursor-pointer disabled:opacity-60"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 sm:px-7 py-3 min-h-[44px] sm:min-h-0 text-[14px] sm:text-[15px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-sm cursor-pointer disabled:opacity-60"
               >
-                <Check className="w-4 h-4 stroke-[2.5]" />
+                <Check className="w-4 h-4 stroke-[2.5] shrink-0" />
                 <span>
                   {isSubmitting
                     ? 'Saving...'
@@ -1940,10 +1980,10 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
 
         {/* Room Edit Modal */}
         {editingRoom && (
-          <div className="fixed inset-0 z-50 bg-[#24211F]/50 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl border border-[#E5DDD5] p-7 max-w-md w-full shadow-2xl space-y-5 text-[14px] max-h-[85vh] overflow-y-auto overscroll-contain">
+          <div className="fixed inset-0 z-50 bg-[#24211F]/50 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+            <div className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-7 max-w-md w-full shadow-2xl space-y-5 text-[14px] max-h-[90dvh] overflow-y-auto overscroll-contain">
               <div className="border-b border-[#E5DDD5] pb-3.5">
-                <h4 className="text-xl font-bold text-[#24211F]">Edit Room Specification</h4>
+                <h4 className="text-lg sm:text-xl font-bold text-[#24211F]">Edit Room Specification</h4>
                 <p className="text-[13px] text-[#716A64] mt-1">Modify room name, category, or floor dimensions.</p>
               </div>
 
@@ -1982,7 +2022,7 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[12px] uppercase tracking-wider font-bold text-[#716A64] mb-1.5">Length (ft)</label>
                     <input
@@ -2041,17 +2081,17 @@ export const CreateProjectWizard: FC<CreateProjectWizardProps> = ({
                   />
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-3.5 border-t border-[#E5DDD5]">
+                <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3 pt-3.5 border-t border-[#E5DDD5]">
                   <button
                     type="button"
                     onClick={() => setEditingRoom(null)}
-                    className="px-4 py-2 text-[14px] font-semibold text-[#716A64] hover:bg-[#F6F3EE] rounded-xl transition-colors cursor-pointer"
+                    className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-[14px] font-semibold text-[#716A64] hover:bg-[#F6F3EE] rounded-xl transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 text-[14px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs cursor-pointer"
+                    className="w-full sm:w-auto px-5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-[14px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs cursor-pointer"
                   >
                     Save Changes
                   </button>

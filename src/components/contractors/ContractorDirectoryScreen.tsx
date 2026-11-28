@@ -64,10 +64,10 @@ export const ContractorDirectoryScreen: FC<ContractorDirectoryScreenProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-neutral-200">
-          <div>
-            <div className="flex items-center gap-2 mb-1.5">
+      <div className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-6 lg:p-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-neutral-200">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-1.5">
               <span className="text-[11px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-neutral-100 text-neutral-800 border border-neutral-200">
                 Marketplace Directory
               </span>
@@ -75,7 +75,7 @@ export const ContractorDirectoryScreen: FC<ContractorDirectoryScreenProps> = ({
                 {contractors.length} Verified Contractor Entities
               </span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-neutral-900">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900">
               Contractor Directory
             </h1>
             <p className="text-xs text-neutral-500 mt-1 max-w-xl leading-relaxed">
@@ -83,8 +83,8 @@ export const ContractorDirectoryScreen: FC<ContractorDirectoryScreenProps> = ({
             </p>
           </div>
 
-          <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200 flex items-center gap-2.5 text-xs text-neutral-600 shrink-0">
-            <ShieldCheck className="w-4 h-4 text-neutral-700 shrink-0" />
+          <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200 flex items-start sm:items-center gap-2.5 text-xs text-neutral-600 shrink-0">
+            <ShieldCheck className="w-4 h-4 text-neutral-700 shrink-0 mt-0.5 sm:mt-0" />
             <div>
               <span className="font-semibold text-neutral-900 block leading-tight">Privacy by Default</span>
               <span className="text-[11px] text-neutral-500 leading-tight">Direct contacts remain protected until quotes are accepted.</span>
@@ -93,7 +93,7 @@ export const ContractorDirectoryScreen: FC<ContractorDirectoryScreenProps> = ({
         </div>
 
         {/* Filter Bar */}
-        <div className="pt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="pt-5 sm:pt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Keyword Search */}
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -102,7 +102,7 @@ export const ContractorDirectoryScreen: FC<ContractorDirectoryScreenProps> = ({
               placeholder="Search by name, trade..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+              className="w-full pl-8 pr-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
             />
           </div>
 
@@ -111,7 +111,7 @@ export const ContractorDirectoryScreen: FC<ContractorDirectoryScreenProps> = ({
             <select
               value={selectedSpec}
               onChange={(e) => setSelectedSpec(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+              className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
             >
               <option value="All">All Specializations</option>
               {CONTRACTOR_SPECIALIZATIONS.map((s) => (
@@ -127,7 +127,7 @@ export const ContractorDirectoryScreen: FC<ContractorDirectoryScreenProps> = ({
             <select
               value={selectedLocation}
               onChange={(e) => setSelectedLocation(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+              className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
             >
               <option value="All">All Locations</option>
               {COMMON_SERVICE_LOCATIONS.map((loc) => (
@@ -143,7 +143,7 @@ export const ContractorDirectoryScreen: FC<ContractorDirectoryScreenProps> = ({
             <select
               value={minExp}
               onChange={(e) => setMinExp(Number(e.target.value))}
-              className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+              className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
             >
               <option value={0}>Any Experience Level</option>
               <option value={5}>5+ Years in Civil Works</option>
@@ -256,7 +256,7 @@ export const ContractorDirectoryScreen: FC<ContractorDirectoryScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedContractor(c)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-neutral-50 hover:bg-neutral-100 text-neutral-900 border border-neutral-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 bg-neutral-50 hover:bg-neutral-100 text-neutral-900 border border-neutral-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
                 >
                   <span>View Details</span>
                   <ArrowRight className="w-3 h-3 text-neutral-500" />

@@ -189,26 +189,26 @@ export const PublicContractorModal: FC<PublicContractorModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-2xl border border-neutral-200 max-w-lg w-full shadow-2xl overflow-hidden my-8"
+        className="bg-white rounded-2xl border border-neutral-200 max-w-lg w-full max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden"
       >
         {/* Top Header */}
-        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-neutral-200">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-neutral-900 text-white flex items-center justify-center shadow-xs">
+        <div className="flex items-start justify-between gap-3 px-4 py-3.5 sm:px-6 sm:pt-6 sm:pb-4 border-b border-neutral-200 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-neutral-900 text-white flex items-center justify-center shadow-xs shrink-0">
               <HardHat className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 block">
                 Contractor Profile
               </span>
-              <h3 className="text-base font-bold text-neutral-900">
+              <h3 className="text-base font-bold text-neutral-900 break-words">
                 {contractor.businessName || contractor.displayName}
               </h3>
             </div>
@@ -216,7 +216,7 @@ export const PublicContractorModal: FC<PublicContractorModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-neutral-400 hover:text-neutral-900 rounded-lg cursor-pointer"
+            className="inline-flex items-center justify-center w-10 h-10 sm:w-auto sm:h-auto sm:p-1 -mr-1.5 sm:mr-0 text-neutral-400 hover:text-neutral-900 rounded-lg cursor-pointer shrink-0"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -224,7 +224,7 @@ export const PublicContractorModal: FC<PublicContractorModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+        <div className="p-4 sm:p-6 space-y-4 flex-1 overflow-y-auto overscroll-contain">
           {/* Contact Privacy Notice */}
           <div className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-200 flex items-start gap-2.5 text-xs text-neutral-600">
             <ShieldCheck className="w-4 h-4 text-neutral-700 shrink-0 mt-0.5" />
@@ -330,8 +330,8 @@ export const PublicContractorModal: FC<PublicContractorModalProps> = ({
 
           {/* Inline Project Select & Ask Quotation Section */}
           {showRequestPanel && (
-            <div className="p-4 bg-neutral-50 rounded-xl border border-neutral-200 space-y-3">
-              <div className="flex items-center justify-between">
+            <div className="p-3.5 sm:p-4 bg-neutral-50 rounded-xl border border-neutral-200 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <span className="text-xs font-bold text-neutral-900">Project Select</span>
                 <span className="text-[11px] text-neutral-500">
                   Choose published project(s)
@@ -352,7 +352,7 @@ export const PublicContractorModal: FC<PublicContractorModalProps> = ({
                     type="button"
                     onClick={() => setIsDropdownOpen((prev) => !prev)}
                     aria-expanded={isDropdownOpen}
-                    className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs font-semibold text-neutral-900 flex items-center justify-between cursor-pointer hover:border-neutral-300 transition-colors"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 bg-white border border-neutral-200 rounded-xl text-xs font-semibold text-neutral-900 flex items-center justify-between cursor-pointer hover:border-neutral-300 transition-colors"
                   >
                     <span>
                       {selectedProjectIds.length}{' '}
@@ -368,17 +368,17 @@ export const PublicContractorModal: FC<PublicContractorModalProps> = ({
                   {isDropdownOpen && (
                     <div className="bg-white border border-neutral-200 rounded-xl p-2.5 space-y-2 shadow-xs">
                       <div className="relative">
-                        <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-2" />
+                        <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                         <input
                           type="text"
                           value={projectSearch}
                           onChange={(e) => setProjectSearch(e.target.value)}
                           placeholder="Search your projects..."
-                          className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-neutral-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-neutral-900"
+                          className="w-full pl-8 pr-2.5 py-2 sm:py-1.5 text-xs border border-neutral-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-neutral-900"
                         />
                       </div>
 
-                      <div className="max-h-44 overflow-y-auto divide-y divide-neutral-100">
+                      <div className="max-h-48 overflow-y-auto divide-y divide-neutral-100">
                         {filteredProjects.length === 0 ? (
                           <p className="text-xs text-neutral-500 py-3 text-center">
                             {homeownerProjects.length === 0
@@ -395,7 +395,7 @@ export const PublicContractorModal: FC<PublicContractorModalProps> = ({
                             return (
                               <label
                                 key={p.id}
-                                className={`flex items-start gap-2.5 py-2 px-1.5 rounded-lg text-xs ${
+                                className={`flex items-start gap-2.5 py-2.5 sm:py-2 px-2 sm:px-1.5 min-h-[44px] sm:min-h-0 rounded-lg text-xs ${
                                   disabled
                                     ? 'opacity-65 cursor-not-allowed'
                                     : 'hover:bg-neutral-50 cursor-pointer'
@@ -406,7 +406,7 @@ export const PublicContractorModal: FC<PublicContractorModalProps> = ({
                                   disabled={disabled}
                                   checked={checked}
                                   onChange={() => toggleProjectSelection(p.id)}
-                                  className="mt-0.5 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900"
+                                  className="mt-0.5 w-4 h-4 sm:w-3.5 sm:h-3.5 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 shrink-0"
                                 />
                                 <div className="min-w-0 flex-1">
                                   <span className="font-semibold text-neutral-900 block truncate">
@@ -460,7 +460,7 @@ export const PublicContractorModal: FC<PublicContractorModalProps> = ({
                       type="button"
                       disabled={isSendingRequests || selectedProjectIds.length === 0}
                       onClick={() => void handleAskQuotation()}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-neutral-900 hover:bg-black disabled:bg-neutral-300 disabled:cursor-not-allowed text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 bg-neutral-900 hover:bg-black disabled:bg-neutral-300 disabled:cursor-not-allowed text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>{isSendingRequests ? 'Sending...' : 'Ask Quotation'}</span>
@@ -470,24 +470,24 @@ export const PublicContractorModal: FC<PublicContractorModalProps> = ({
               )}
             </div>
           )}
+        </div>
 
-          {/* Modal Footer */}
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-4 border-t border-neutral-200">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
-            >
-              Close
-            </button>
-            <button
-              type="button"
-              onClick={handleOpenRequestPanel}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors"
-            >
-              <span>Request Quotation</span>
-            </button>
-          </div>
+        {/* Modal Footer */}
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-t border-neutral-200 bg-neutral-50 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
+          >
+            Close
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenRequestPanel}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors"
+          >
+            <span>Request Quotation</span>
+          </button>
         </div>
       </div>
     </div>

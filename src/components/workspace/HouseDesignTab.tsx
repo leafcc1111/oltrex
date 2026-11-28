@@ -349,12 +349,12 @@ export const HouseDesignTab: FC<HouseDesignTabProps> = ({
   }
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-5 sm:space-y-7">
       {/* Design Concept & Architectural Program Header */}
-      <div className="bg-white rounded-2xl border border-[#E5DDD5] p-7 shadow-xs space-y-6">
+      <div className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-7 shadow-xs space-y-5 sm:space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between pb-4 border-b border-[#E5DDD5] gap-4">
-          <div>
-            <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 mb-2 flex-wrap">
               <div className="flex items-center gap-1.5 bg-[#F6E7DF] px-3 py-1 rounded-full border border-[#F6E7DF]">
                 <span className="text-xs uppercase tracking-wider font-bold text-[#C65D36]">
                   {project.houseType || 'Unspecified Typology'}
@@ -364,7 +364,7 @@ export const HouseDesignTab: FC<HouseDesignTabProps> = ({
                 )}
               </div>
 
-              <span className="text-xs text-[#716A64]">•</span>
+              <span className="text-xs text-[#716A64] hidden sm:inline">•</span>
 
               <div className="flex items-center gap-1.5 bg-[#F6F3EE] px-3 py-1 rounded-full border border-[#E5DDD5]">
                 <span className="text-xs font-bold text-[#24211F]">
@@ -376,10 +376,10 @@ export const HouseDesignTab: FC<HouseDesignTabProps> = ({
               </div>
             </div>
 
-            <h3 className="text-xl sm:text-2xl font-extrabold text-[#24211F] tracking-tight">
+            <h3 className="text-lg sm:text-xl lg:text-2xl font-extrabold text-[#24211F] tracking-tight">
               Architectural Typology & Spatial Allocation
             </h3>
-            <p className="text-sm text-[#716A64] leading-relaxed mt-1.5">
+            <p className="text-xs sm:text-sm text-[#716A64] leading-relaxed mt-1.5">
               {project.description || 'Spatial and structural configuration of the residence.'}
             </p>
           </div>
@@ -388,7 +388,7 @@ export const HouseDesignTab: FC<HouseDesignTabProps> = ({
             <button
               type="button"
               onClick={openTypologyModal}
-              className="px-4 py-2 text-xs sm:text-[13px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer self-start"
+              className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs sm:text-[13px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
             >
               <Edit3 className="w-4 h-4" />
               <span>Edit Typology & Style</span>
@@ -397,31 +397,31 @@ export const HouseDesignTab: FC<HouseDesignTabProps> = ({
         </div>
 
         {/* Key Metrics calculated from true room quantities */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-          <div className="p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5]">
-            <span className="text-[#716A64] uppercase text-[11px] font-semibold tracking-wider block">Building Floors</span>
-            <span className="text-xl font-extrabold text-[#24211F] block mt-1">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 text-xs">
+          <div className="p-3 sm:p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5]">
+            <span className="text-[#716A64] uppercase text-[10px] sm:text-[11px] font-semibold tracking-wider block">Building Floors</span>
+            <span className="text-lg sm:text-xl font-extrabold text-[#24211F] block mt-1">
               {floors.length} Level{floors.length !== 1 ? 's' : ''}
             </span>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5]">
-            <span className="text-[#716A64] uppercase text-[11px] font-semibold tracking-wider block">Suites / Bedrooms</span>
-            <span className="text-xl font-extrabold text-[#24211F] block mt-1">
+          <div className="p-3 sm:p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5]">
+            <span className="text-[#716A64] uppercase text-[10px] sm:text-[11px] font-semibold tracking-wider block">Suites / Bedrooms</span>
+            <span className="text-lg sm:text-xl font-extrabold text-[#24211F] block mt-1">
               {totalBedrooms} Bedroom{totalBedrooms !== 1 ? 's' : ''}
             </span>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5]">
-            <span className="text-[#716A64] uppercase text-[11px] font-semibold tracking-wider block">Bathrooms</span>
-            <span className="text-xl font-extrabold text-[#24211F] block mt-1">
+          <div className="p-3 sm:p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5]">
+            <span className="text-[#716A64] uppercase text-[10px] sm:text-[11px] font-semibold tracking-wider block">Bathrooms</span>
+            <span className="text-lg sm:text-xl font-extrabold text-[#24211F] block mt-1">
               {totalBathrooms} Bathroom{totalBathrooms !== 1 ? 's' : ''}
             </span>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5]">
-            <span className="text-[#716A64] uppercase text-[11px] font-semibold tracking-wider block">Total Allocated Rooms</span>
-            <span className="text-xl font-extrabold text-[#C65D36] block mt-1">
+          <div className="p-3 sm:p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5]">
+            <span className="text-[#716A64] uppercase text-[10px] sm:text-[11px] font-semibold tracking-wider block">Total Allocated Rooms</span>
+            <span className="text-lg sm:text-xl font-extrabold text-[#C65D36] block mt-1">
               {totalRooms} Total Space{totalRooms !== 1 ? 's' : ''}
             </span>
           </div>
@@ -435,7 +435,7 @@ export const HouseDesignTab: FC<HouseDesignTabProps> = ({
             <span className="text-xs uppercase tracking-wider font-bold text-[#C65D36] block">
               Level Schematics
             </span>
-            <h3 className="text-lg font-bold text-[#24211F]">
+            <h3 className="text-base sm:text-lg font-bold text-[#24211F]">
               Floor-by-Floor Room Distribution ({floors.length} Level{floors.length !== 1 ? 's' : ''})
             </h3>
           </div>
@@ -444,7 +444,7 @@ export const HouseDesignTab: FC<HouseDesignTabProps> = ({
             <button
               type="button"
               onClick={openAddFloorModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-[13px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs cursor-pointer self-start sm:self-center"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs sm:text-[13px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Add Floor Level</span>
@@ -453,7 +453,7 @@ export const HouseDesignTab: FC<HouseDesignTabProps> = ({
         </div>
 
         {floors.length === 0 ? (
-          <div className="p-10 text-center border border-dashed border-[#E5DDD5] rounded-2xl text-sm text-[#716A64] bg-white space-y-3">
+          <div className="p-6 sm:p-10 text-center border border-dashed border-[#E5DDD5] rounded-2xl text-sm text-[#716A64] bg-white space-y-3">
             <Home className="w-8 h-8 text-[#C65D36] mx-auto opacity-80" />
             <p className="font-semibold text-[#24211F]">No floor levels configured yet.</p>
             <p className="text-xs text-[#716A64] max-w-md mx-auto">
@@ -463,7 +463,7 @@ export const HouseDesignTab: FC<HouseDesignTabProps> = ({
               <button
                 type="button"
                 onClick={openAddFloorModal}
-                className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors cursor-pointer"
+                className="mt-2 inline-flex items-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Ground Floor</span>
@@ -471,14 +471,14 @@ export const HouseDesignTab: FC<HouseDesignTabProps> = ({
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
             {floors.map((floor) => {
               const floorRoomCount = calculateFloorRooms(floor)
 
               return (
                 <div
                   key={floor.id}
-                  className="bg-white rounded-2xl border border-[#E5DDD5] p-6 shadow-xs flex flex-col justify-between space-y-4"
+                  className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-6 shadow-xs flex flex-col justify-between space-y-4 min-w-0"
                 >
                   <div className="space-y-4">
                     {/* Floor Header */}
@@ -576,7 +576,7 @@ export const HouseDesignTab: FC<HouseDesignTabProps> = ({
                       <button
                         type="button"
                         onClick={() => openAddRoomModal(floor.id)}
-                        className="w-full py-2 text-xs font-bold text-[#C65D36] bg-[#F6E7DF]/50 hover:bg-[#F6E7DF] rounded-xl border border-[#F6E7DF] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="w-full py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-bold text-[#C65D36] bg-[#F6E7DF]/50 hover:bg-[#F6E7DF] rounded-xl border border-[#F6E7DF] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Add Room to {floor.name}</span>
@@ -593,24 +593,24 @@ export const HouseDesignTab: FC<HouseDesignTabProps> = ({
       {/* Typology & Style Modal */}
       {showTypologyModal && (
         <div
-          className="fixed inset-0 z-50 bg-[#24211F]/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overscroll-contain"
+          className="fixed inset-0 z-50 bg-[#24211F]/50 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-6 overscroll-contain"
           onClick={handleCloseTypologyModal}
         >
           <div
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-[#E5DDD5] max-w-xl w-full shadow-2xl flex flex-col max-h-[85vh] overflow-hidden overscroll-contain animate-in zoom-in-95 duration-150"
+            className="bg-white rounded-2xl border border-[#E5DDD5] max-w-xl w-full shadow-2xl flex flex-col max-h-[92dvh] sm:max-h-[85vh] overflow-hidden overscroll-contain animate-in zoom-in-95 duration-150"
             onKeyDown={(e) => handleEnterKeyNavigation(e)}
           >
-            <div className="p-5 border-b border-[#E5DDD5] bg-[#F6F3EE] shrink-0">
-              <h4 className="text-lg font-bold text-[#24211F]">Edit Typology & Architectural Style</h4>
+            <div className="p-4 sm:p-5 border-b border-[#E5DDD5] bg-[#F6F3EE] shrink-0">
+              <h4 className="text-base sm:text-lg font-bold text-[#24211F]">Edit Typology & Architectural Style</h4>
               <p className="text-xs text-[#716A64] mt-0.5">
                 Update the architectural classification and aesthetic vision. Full explanations available via (ⓘ).
               </p>
             </div>
 
-            <form onSubmit={handleTypologySubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 text-xs overscroll-contain">
+            <form onSubmit={handleTypologySubmit} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 text-xs overscroll-contain">
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-semibold text-[#24211F]">House Typology</label>
@@ -660,17 +660,17 @@ export const HouseDesignTab: FC<HouseDesignTabProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-[#E5DDD5]">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-2.5 pt-4 border-t border-[#E5DDD5]">
                 <button
                   type="button"
                   onClick={handleCloseTypologyModal}
-                  className="px-4 py-2 text-xs font-medium text-[#716A64] hover:bg-[#F6F3EE] rounded-xl transition-colors cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-medium text-[#716A64] hover:bg-[#F6F3EE] rounded-xl transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs cursor-pointer"
                 >
                   Save Changes
                 </button>
@@ -743,18 +743,18 @@ export const HouseDesignTab: FC<HouseDesignTabProps> = ({
       {/* Room Modal (Add or Edit) */}
       {showRoomModal && (
         <div
-          className="fixed inset-0 z-50 bg-[#24211F]/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overscroll-contain"
+          className="fixed inset-0 z-50 bg-[#24211F]/50 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-6 overscroll-contain"
           onClick={handleCloseRoomModal}
         >
           <div
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-[#E5DDD5] max-w-md w-full shadow-2xl flex flex-col max-h-[85vh] overflow-hidden overscroll-contain animate-in zoom-in-95 duration-150"
+            className="bg-white rounded-2xl border border-[#E5DDD5] max-w-md w-full shadow-2xl flex flex-col max-h-[92dvh] sm:max-h-[85vh] overflow-hidden overscroll-contain animate-in zoom-in-95 duration-150"
             onKeyDown={(e) => handleEnterKeyNavigation(e)}
           >
-            <div className="p-5 border-b border-[#E5DDD5] bg-[#F6F3EE] shrink-0">
-              <h4 className="text-lg font-bold text-[#24211F]">
+            <div className="p-4 sm:p-5 border-b border-[#E5DDD5] bg-[#F6F3EE] shrink-0">
+              <h4 className="text-base sm:text-lg font-bold text-[#24211F]">
                 {editingRoom ? 'Edit Room / Space' : 'Add Room / Space'}
               </h4>
               <p className="text-xs text-[#716A64] mt-0.5">
@@ -762,7 +762,7 @@ export const HouseDesignTab: FC<HouseDesignTabProps> = ({
               </p>
             </div>
 
-            <form onSubmit={handleRoomSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 text-xs overscroll-contain">
+            <form onSubmit={handleRoomSubmit} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 text-xs overscroll-contain">
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-semibold text-[#24211F]">Room Classification</label>
@@ -807,7 +807,7 @@ export const HouseDesignTab: FC<HouseDesignTabProps> = ({
                     <InfoButton guidance={PLANNING_GUIDANCE.roomQuantity} />
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-[11px] text-[#716A64] mb-1">Length (ft)</label>
                     <input
@@ -856,17 +856,17 @@ export const HouseDesignTab: FC<HouseDesignTabProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-[#E5DDD5]">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-2.5 pt-4 border-t border-[#E5DDD5]">
                 <button
                   type="button"
                   onClick={handleCloseRoomModal}
-                  className="px-4 py-2 text-xs font-medium text-[#716A64] hover:bg-[#F6F3EE] rounded-xl transition-colors cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-medium text-[#716A64] hover:bg-[#F6F3EE] rounded-xl transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs cursor-pointer"
                 >
                   {editingRoom ? 'Save Room' : 'Add Room'}
                 </button>

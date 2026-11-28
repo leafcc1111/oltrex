@@ -51,13 +51,13 @@ export const ProfileSettingsScreen: FC<ProfileSettingsScreenProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-neutral-200">
-          <div>
+      <div className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-6 lg:p-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-neutral-200">
+          <div className="min-w-0">
             <span className="text-[11px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-neutral-100 text-neutral-800 border border-neutral-200">
               Identity & Roles
             </span>
-            <h1 className="text-2xl font-bold tracking-tight text-neutral-900 mt-2">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900 mt-2">
               Profile & Settings
             </h1>
             <p className="text-xs text-neutral-500 mt-1 max-w-xl leading-relaxed">
@@ -66,20 +66,20 @@ export const ProfileSettingsScreen: FC<ProfileSettingsScreenProps> = ({
           </div>
 
           {/* Connected Google Account Badge */}
-          <div className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-200 shrink-0">
+          <div className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-200 shrink-0 w-full sm:w-auto">
             {isAuthenticated ? (
               <div className="space-y-1.5">
                 <div className="flex items-center gap-1.5 text-neutral-900 text-xs font-semibold">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>Google Connected</span>
                 </div>
-                <div className="text-xs font-mono text-neutral-600 truncate max-w-[200px]">
+                <div className="text-xs font-mono text-neutral-600 truncate sm:max-w-[200px]">
                   {userEmail}
                 </div>
                 <button
                   type="button"
                   onClick={onSignOut}
-                  className="inline-flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-900 cursor-pointer pt-0.5"
+                  className="inline-flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-900 cursor-pointer pt-1"
                 >
                   <LogOut className="w-3 h-3" />
                   <span>Sign Out</span>
@@ -91,7 +91,7 @@ export const ProfileSettingsScreen: FC<ProfileSettingsScreenProps> = ({
                 <button
                   type="button"
                   onClick={onOpenSignIn}
-                  className="px-3 py-1.5 bg-neutral-900 text-white rounded-lg text-xs font-medium hover:bg-black cursor-pointer transition-colors"
+                  className="w-full sm:w-auto px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 bg-neutral-900 text-white rounded-lg text-xs font-medium hover:bg-black cursor-pointer transition-colors"
                 >
                   Sign In with Google
                 </button>
@@ -174,8 +174,8 @@ export const ProfileSettingsScreen: FC<ProfileSettingsScreenProps> = ({
       {/* Profile Details Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Homeowner Profile Card */}
-        <div className="bg-white rounded-2xl border border-neutral-200 p-6 space-y-3.5">
-          <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
+        <div className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-6 space-y-3.5 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-neutral-200">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-lg bg-neutral-100 text-neutral-800 flex items-center justify-center border border-neutral-200">
                 <Home className="w-3.5 h-3.5" />
@@ -230,8 +230,8 @@ export const ProfileSettingsScreen: FC<ProfileSettingsScreenProps> = ({
         </div>
 
         {/* Contractor Profile Card */}
-        <div className="bg-white rounded-2xl border border-neutral-200 p-6 space-y-3.5">
-          <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
+        <div className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-6 space-y-3.5 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-neutral-200">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-lg bg-neutral-100 text-neutral-800 flex items-center justify-center border border-neutral-200">
                 <HardHat className="w-3.5 h-3.5" />

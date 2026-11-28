@@ -301,7 +301,7 @@ export const ResetPasswordScreen: FC<ResetPasswordScreenProps> = ({
 
   return (
     <div className="min-h-screen bg-neutral-50 flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-3xl border border-neutral-200 shadow-xl overflow-hidden p-8 animate-in fade-in zoom-in-95 duration-200">
+      <div className="max-w-md w-full bg-white rounded-3xl border border-neutral-200 shadow-xl overflow-hidden p-5 sm:p-8 animate-in fade-in zoom-in-95 duration-200">
         {/* Brand Header */}
         <div className="flex items-center justify-center gap-2.5 mb-8">
           <div className="w-9 h-9 rounded-xl bg-neutral-900 text-white flex items-center justify-center font-bold text-sm shadow-xs">

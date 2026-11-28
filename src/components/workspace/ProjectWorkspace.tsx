@@ -299,57 +299,59 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
   return (
     <div className="space-y-6 animate-in fade-in duration-150">
       {/* 1. Top Breadcrumb & Return Action */}
-      <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
-        <div className="flex items-center gap-2 text-xs text-neutral-500">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-neutral-200">
+        <div className="flex items-center gap-2 text-xs text-neutral-500 min-w-0">
           <button
             type="button"
             onClick={onBackToDashboard}
-            className="hover:text-neutral-900 transition-colors flex items-center gap-1.5 font-medium cursor-pointer"
+            className="hover:text-neutral-900 transition-colors flex items-center gap-1.5 font-medium cursor-pointer shrink-0 py-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Projects Portfolio</span>
           </button>
-          <span>/</span>
-          <span className="font-semibold text-neutral-900 truncate max-w-sm">{project.name}</span>
+          <span className="shrink-0">/</span>
+          <span className="font-semibold text-neutral-900 truncate min-w-0 sm:max-w-sm">{project.name}</span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto shrink-0">
           {onEditProjectSetup && (
             <button
               type="button"
               onClick={onEditProjectSetup}
-              className="px-3 py-1.5 text-xs font-medium text-neutral-800 bg-white hover:bg-neutral-50 border border-neutral-200 rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
+              className="px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium text-neutral-800 bg-white hover:bg-neutral-50 border border-neutral-200 rounded-lg transition-colors flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer"
             >
-              <Edit3 className="w-3 h-3 text-neutral-500" />
-              <span>Setup Wizard</span>
+              <Edit3 className="w-3 h-3 text-neutral-500 shrink-0" />
+              <span className="truncate">Setup Wizard</span>
             </button>
           )}
           <button
             type="button"
             onClick={openEditOverview}
-            className="px-3 py-1.5 text-xs font-medium text-neutral-800 bg-white hover:bg-neutral-50 border border-neutral-200 rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
+            className={`px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-medium text-neutral-800 bg-white hover:bg-neutral-50 border border-neutral-200 rounded-lg transition-colors flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer ${
+              onEditProjectSetup ? '' : 'col-span-2'
+            }`}
           >
-            <Edit3 className="w-3 h-3 text-neutral-500" />
-            <span>Edit Overview</span>
+            <Edit3 className="w-3 h-3 text-neutral-500 shrink-0" />
+            <span className="truncate">Edit Overview</span>
           </button>
         </div>
       </div>
 
       {/* 2. Focused Workspace Header */}
-      <div className="bg-white rounded-2xl border border-neutral-200 p-6 shadow-2xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900">
+      <div className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-6 shadow-2xs">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-5">
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-neutral-900 break-words min-w-0">
                 {project.name}
               </h1>
 
               {/* Status Switcher Dropdown */}
-              <div className="relative">
+              <div className="relative shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowStatusMenu(!showStatusMenu)}
-                  className={`text-xs px-3 py-1 rounded-full font-bold border flex items-center gap-1.5 transition-colors cursor-pointer ${getStatusBadge(
+                  className={`text-xs px-3 py-1.5 sm:py-1 rounded-full font-bold border flex items-center gap-1.5 transition-colors cursor-pointer ${getStatusBadge(
                     project.status
                   )}`}
                 >
@@ -358,14 +360,14 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
                 </button>
 
                 {showStatusMenu && (
-                  <div className="absolute left-0 mt-1.5 w-44 bg-white rounded-xl border border-neutral-200 shadow-lg py-1 z-30 text-xs">
+                  <div className="absolute left-0 sm:left-0 mt-1.5 w-44 bg-white rounded-xl border border-neutral-200 shadow-lg py-1 z-30 text-xs">
                     {(['In Planning', 'Permitting', 'Under Construction', 'Completed'] as ProjectStatus[]).map(
                       (st) => (
                         <button
                           key={st}
                           type="button"
                           onClick={() => handleStatusChange(st)}
-                          className={`w-full text-left px-3.5 py-2 hover:bg-neutral-50 flex items-center justify-between transition-colors cursor-pointer ${
+                          className={`w-full text-left px-3.5 py-2.5 sm:py-2 hover:bg-neutral-50 flex items-center justify-between transition-colors cursor-pointer ${
                             project.status === st ? 'font-semibold text-neutral-900 bg-neutral-100' : 'text-neutral-700'
                           }`}
                         >
@@ -379,17 +381,17 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-3 text-xs text-neutral-500 pt-0.5 flex-wrap">
-              <div className="flex items-center gap-1">
+            <div className="flex items-center gap-x-2.5 gap-y-1 text-xs text-neutral-500 pt-0.5 flex-wrap">
+              <div className="flex items-center gap-1 min-w-0">
                 <MapPin className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                <span className="font-medium text-neutral-800">{formattedAddress}</span>
+                <span className="font-medium text-neutral-800 break-words">{formattedAddress}</span>
               </div>
-              <span className="text-neutral-300">•</span>
+              <span className="text-neutral-300 hidden sm:inline">•</span>
               <div>
                 <span>Typology: </span>
                 <span className="font-medium text-neutral-800">{project.houseType || 'Unspecified'}</span>
               </div>
-              <span className="text-neutral-300">•</span>
+              <span className="text-neutral-300 hidden sm:inline">•</span>
               <div>
                 <span>Style: </span>
                 <span className="font-medium text-neutral-800">{project.architecturalStyle || 'Modern'}</span>
@@ -398,10 +400,10 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
           </div>
 
           {/* Key Metric Tags */}
-          <div className="flex items-center gap-2.5 self-start md:self-auto">
-            <div className="px-3.5 py-2 rounded-xl bg-neutral-50 border border-neutral-200 text-right">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2.5 w-full md:w-auto shrink-0">
+            <div className="px-3.5 py-2 rounded-xl bg-neutral-50 border border-neutral-200 text-left sm:text-right min-w-0">
               <span className="text-[10px] uppercase tracking-wider text-neutral-400 block font-semibold">Plot Area</span>
-              <span className="text-sm font-bold text-neutral-900 font-mono">
+              <span className="text-sm font-bold text-neutral-900 font-mono truncate block">
                 {typeof project.plotDetails?.area === 'number' && project.plotDetails.area > 0
                   ? `${project.plotDetails.area.toLocaleString()} ${project.plotDetails.unit || 'sq. ft.'}`
                   : typeof project.plotDetails?.areaSqFt === 'number' && project.plotDetails.areaSqFt > 0
@@ -409,7 +411,7 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
                   : '—'}
               </span>
             </div>
-            <div className="px-3.5 py-2 rounded-xl bg-neutral-50 border border-neutral-200 text-right">
+            <div className="px-3.5 py-2 rounded-xl bg-neutral-50 border border-neutral-200 text-left sm:text-right min-w-0">
               <span className="text-[10px] uppercase tracking-wider text-neutral-400 block font-semibold">Levels</span>
               <span className="text-sm font-bold text-neutral-900">
                 {(project.floorsConfig || []).length} Floors
@@ -418,18 +420,21 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
           </div>
         </div>
 
-        {/* Workspace Tab Bar (Ellipsus-Style Clean Tabs) */}
-        <div className="flex items-center gap-1 mt-6 pt-4 border-t border-neutral-100 overflow-x-auto">
+        {/* Workspace Tab Bar (Contained Horizontal Scroll on Narrow Screens) */}
+        <div className="flex items-center gap-1.5 sm:gap-1 mt-5 sm:mt-6 pt-4 border-t border-neutral-100 overflow-x-auto max-w-full pb-1">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               disabled={tab.isLocked}
               aria-disabled={tab.isLocked}
-              onClick={() => {
-                if (!tab.isLocked) setActiveTab(tab.id)
+              onClick={(e) => {
+                if (!tab.isLocked) {
+                  setActiveTab(tab.id)
+                  e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' })
+                }
               }}
-              className={`px-3.5 py-2 text-xs font-medium rounded-lg transition-colors shrink-0 inline-flex items-center gap-1.5 ${
+              className={`px-3.5 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-lg transition-colors shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap ${
                 tab.isLocked
                   ? 'bg-neutral-100 text-neutral-400 cursor-not-allowed'
                   : activeTab === tab.id
@@ -506,24 +511,24 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
       {/* Edit Project Overview Modal */}
       {showEditOverviewModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-6"
           onClick={handleCloseEditOverview}
         >
           <div
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-neutral-200 max-w-xl w-full shadow-2xl flex flex-col max-h-[85vh] overflow-hidden animate-in zoom-in-95 duration-150"
+            className="bg-white rounded-2xl border border-neutral-200 max-w-xl w-full shadow-2xl flex flex-col max-h-[92dvh] sm:max-h-[85vh] overflow-hidden animate-in zoom-in-95 duration-150"
             onKeyDown={(e) => handleEnterKeyNavigation(e)}
           >
-            <div className="p-5 border-b border-neutral-200 bg-neutral-50 shrink-0">
+            <div className="p-4 sm:p-5 border-b border-neutral-200 bg-neutral-50 shrink-0">
               <h4 className="text-base font-bold text-neutral-900">Edit Overview &amp; Location</h4>
               <p className="text-xs text-neutral-500 mt-0.5">
                 Update core project identity, client details, and physical address parameters.
               </p>
             </div>
 
-            <form onSubmit={handleSaveOverview} className="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
+            <form onSubmit={handleSaveOverview} className="p-4 sm:p-5 space-y-4 overflow-y-auto overscroll-contain flex-1 text-xs">
               <div>
                 <label className="block font-semibold text-neutral-800 mb-1">
                   Project Name *
@@ -533,11 +538,11 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-neutral-900 text-xs focus:outline-none focus:border-neutral-900"
+                  className="w-full px-3 py-2.5 sm:py-2 bg-white border border-neutral-200 rounded-lg text-neutral-900 text-xs focus:outline-none focus:border-neutral-900"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-neutral-800 mb-1">
                     Client / Homeowner Name
@@ -547,7 +552,7 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
                     value={editClientName}
                     onChange={(e) => setEditClientName(e.target.value)}
                     placeholder="e.g. Anand Sharma"
-                    className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-neutral-900 text-xs focus:outline-none focus:border-neutral-900"
+                    className="w-full px-3 py-2.5 sm:py-2 bg-white border border-neutral-200 rounded-lg text-neutral-900 text-xs focus:outline-none focus:border-neutral-900"
                   />
                 </div>
 
@@ -559,7 +564,7 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
                     type="date"
                     value={editTargetCompletionDate}
                     onChange={(e) => setEditTargetCompletionDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-neutral-900 text-xs focus:outline-none focus:border-neutral-900"
+                    className="w-full px-3 py-2.5 sm:py-2 bg-white border border-neutral-200 rounded-lg text-neutral-900 text-xs focus:outline-none focus:border-neutral-900"
                   />
                 </div>
               </div>
@@ -573,7 +578,7 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
                   value={editDescription}
                   onChange={(e) => setEditDescription(e.target.value)}
                   placeholder="Summary of architectural vision, requirements, or family lifestyle needs..."
-                  className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-neutral-900 text-xs focus:outline-none focus:border-neutral-900"
+                  className="w-full px-3 py-2.5 sm:py-2 bg-white border border-neutral-200 rounded-lg text-neutral-900 text-xs focus:outline-none focus:border-neutral-900"
                 />
               </div>
 
@@ -583,7 +588,7 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
                   Geographic Location
                 </span>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-semibold text-neutral-800 mb-1">Country</label>
                     <SearchableSelect
@@ -612,7 +617,7 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-semibold text-neutral-800 mb-1">City</label>
                     <SearchableSelect
@@ -630,23 +635,23 @@ export const ProjectWorkspace: FC<ProjectWorkspaceProps> = ({
                       value={editPostalCode}
                       onChange={(e) => setEditPostalCode(e.target.value)}
                       placeholder="e.g. 411045"
-                      className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-lg text-neutral-900 text-xs font-mono focus:outline-none focus:border-neutral-900"
+                      className="w-full px-3 py-2.5 sm:py-2 bg-white border border-neutral-200 rounded-lg text-neutral-900 text-xs font-mono focus:outline-none focus:border-neutral-900"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-4 border-t border-neutral-200">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-4 border-t border-neutral-200">
                 <button
                   type="button"
                   onClick={handleCloseEditOverview}
-                  className="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded-lg cursor-pointer"
+                  className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded-lg cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-neutral-900 hover:bg-black rounded-lg shadow-xs cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-neutral-900 hover:bg-black rounded-lg shadow-xs cursor-pointer"
                 >
                   Save Overview
                 </button>

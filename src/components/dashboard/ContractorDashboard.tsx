@@ -258,14 +258,14 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
   return (
     <div className="space-y-6 animate-in fade-in duration-150">
       {/* ── Contractor Business Identity Header Card ── */}
-      <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-neutral-200">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-neutral-900 text-white flex items-center justify-center shrink-0">
-              <HardHat className="w-6 h-6 stroke-[2]" />
+      <div className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-6 lg:p-8">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-neutral-200">
+          <div className="flex items-start gap-3 sm:gap-4 min-w-0">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-neutral-900 text-white flex items-center justify-center shrink-0">
+              <HardHat className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2]" />
             </div>
 
-            <div>
+            <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-neutral-900 text-white">
                   Contractor Portal
@@ -275,7 +275,7 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
                 </span>
               </div>
 
-              <h1 className="text-2xl font-bold text-neutral-900 tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-bold text-neutral-900 tracking-tight break-words">
                 {contractor.businessName || contractor.fullName}
               </h1>
 
@@ -288,22 +288,22 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
             <button
               type="button"
               onClick={onEditProfile}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-200 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-200 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
             >
-              <Edit3 className="w-3.5 h-3.5 text-neutral-500" />
+              <Edit3 className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
               <span>Business Profile</span>
             </button>
 
             <button
               type="button"
               onClick={onSwitchToHomeowner}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
             >
-              <ArrowRightLeft className="w-3.5 h-3.5" />
+              <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
               <span>Switch to Homeowner</span>
             </button>
           </div>
@@ -372,58 +372,58 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
       {activeTab === 'overview' && (
         <div className="space-y-6">
           {/* Summary Metrics */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="p-5 bg-white rounded-2xl border border-neutral-200">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div className="p-3.5 sm:p-5 bg-white rounded-2xl border border-neutral-200 min-w-0">
               <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block mb-1">
                 Open Opportunities
               </span>
-              <span className="text-2xl font-bold text-neutral-900 font-mono">
+              <span className="text-xl sm:text-2xl font-bold text-neutral-900 font-mono">
                 {publishedProjects.length}
               </span>
-              <span className="text-xs text-neutral-500 block mt-0.5">
+              <span className="text-[11px] sm:text-xs text-neutral-500 block mt-0.5">
                 Published briefs in marketplace
               </span>
             </div>
 
-            <div className="p-5 bg-white rounded-2xl border border-neutral-200">
+            <div className="p-3.5 sm:p-5 bg-white rounded-2xl border border-neutral-200 min-w-0">
               <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block mb-1">
                 Submitted Quotations
               </span>
-              <span className="text-2xl font-bold text-neutral-900 font-mono">
+              <span className="text-xl sm:text-2xl font-bold text-neutral-900 font-mono">
                 {quoteStats.total}
               </span>
-              <span className="text-xs text-neutral-500 block mt-0.5">
+              <span className="text-[11px] sm:text-xs text-neutral-500 block mt-0.5">
                 Tenders delivered
               </span>
             </div>
 
-            <div className="p-5 bg-white rounded-2xl border border-neutral-200">
+            <div className="p-3.5 sm:p-5 bg-white rounded-2xl border border-neutral-200 min-w-0">
               <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block mb-1">
                 Under Review
               </span>
-              <span className="text-2xl font-bold text-neutral-900 font-mono">
+              <span className="text-xl sm:text-2xl font-bold text-neutral-900 font-mono">
                 {quoteStats.submitted + quoteStats.underReview}
               </span>
-              <span className="text-xs text-neutral-500 block mt-0.5">
+              <span className="text-[11px] sm:text-xs text-neutral-500 block mt-0.5">
                 Awaiting homeowner decision
               </span>
             </div>
 
-            <div className="p-5 bg-white rounded-2xl border border-neutral-200">
+            <div className="p-3.5 sm:p-5 bg-white rounded-2xl border border-neutral-200 min-w-0">
               <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block mb-1">
                 Awarded Contracts
               </span>
-              <span className="text-2xl font-bold text-neutral-900 font-mono">
+              <span className="text-xl sm:text-2xl font-bold text-neutral-900 font-mono">
                 {quoteStats.accepted}
               </span>
-              <span className="text-xs text-neutral-500 block mt-0.5">
+              <span className="text-[11px] sm:text-xs text-neutral-500 block mt-0.5">
                 Winning tenders
               </span>
             </div>
           </div>
 
           {/* Useful Business Actions */}
-          <div className="p-6 bg-white rounded-2xl border border-neutral-200 space-y-4">
+          <div className="p-4 sm:p-6 bg-white rounded-2xl border border-neutral-200 space-y-4">
             <h3 className="text-sm font-bold text-neutral-900">Recommended Business Actions</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <button
@@ -492,15 +492,15 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
             </div>
 
             {/* Search & Location Filter */}
-            <div className="flex items-center gap-2">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-2.5" />
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-2 w-full sm:w-auto">
+              <div className="relative w-full sm:w-56">
+                <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search projects or types..."
-                  className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-neutral-200 focus:outline-none focus:ring-1 focus:ring-neutral-900 bg-white"
+                  className="w-full pl-8 pr-3 py-2.5 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs rounded-xl border border-neutral-200 focus:outline-none focus:ring-1 focus:ring-neutral-900 bg-white"
                 />
               </div>
 
@@ -508,7 +508,7 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
                 <select
                   value={selectedCityFilter}
                   onChange={(e) => setSelectedCityFilter(e.target.value)}
-                  className="px-2.5 py-1.5 text-xs rounded-xl border border-neutral-200 bg-white text-neutral-700 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+                  className="w-full sm:w-auto px-3 sm:px-2.5 py-2.5 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs rounded-xl border border-neutral-200 bg-white text-neutral-700 focus:outline-none focus:ring-1 focus:ring-neutral-900"
                 >
                   {availableCities.map((city) => (
                     <option key={city} value={city}>
@@ -521,11 +521,11 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
           </div>
 
           {/* Exactly Two Primary Tabs: All in Marketplace | Asked Quotation */}
-          <div className="inline-flex p-1 bg-neutral-100 rounded-xl border border-neutral-200 text-xs font-medium">
+          <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 bg-neutral-100 rounded-xl border border-neutral-200 text-xs font-medium">
             <button
               type="button"
               onClick={() => setOpportunitiesSubTab('all')}
-              className={`px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer ${
+              className={`px-2.5 sm:px-3.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 rounded-lg transition-colors cursor-pointer whitespace-nowrap text-center text-[11px] sm:text-xs ${
                 opportunitiesSubTab === 'all'
                   ? 'bg-neutral-900 text-white font-semibold shadow-xs'
                   : 'text-neutral-600 hover:text-neutral-900'
@@ -536,7 +536,7 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
             <button
               type="button"
               onClick={() => setOpportunitiesSubTab('asked')}
-              className={`px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer ${
+              className={`px-2.5 sm:px-3.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 rounded-lg transition-colors cursor-pointer whitespace-nowrap text-center text-[11px] sm:text-xs ${
                 opportunitiesSubTab === 'asked'
                   ? 'bg-neutral-900 text-white font-semibold shadow-xs'
                   : 'text-neutral-600 hover:text-neutral-900'
@@ -659,7 +659,7 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
                               e.stopPropagation()
                               setSelectedProjectForQuote(p)
                             }}
-                            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
                           >
                             <Send className="w-3 h-3" />
                             <span>Give Quotation</span>
@@ -673,7 +673,7 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
                             e.stopPropagation()
                             void handleDownloadBrief(p)
                           }}
-                          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-neutral-50 text-neutral-700 border border-neutral-200 rounded-xl text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 bg-white hover:bg-neutral-50 text-neutral-700 border border-neutral-200 rounded-xl text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
                         >
                           {isDownloading ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -759,7 +759,7 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
                       <button
                         type="button"
                         onClick={() => handleOpenDetailsModal(p)}
-                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white hover:bg-neutral-50 text-neutral-900 border border-neutral-200 rounded-xl text-xs font-semibold cursor-pointer transition-colors"
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 bg-white hover:bg-neutral-50 text-neutral-900 border border-neutral-200 rounded-xl text-xs font-semibold cursor-pointer transition-colors"
                       >
                         <Eye className="w-3.5 h-3.5 text-neutral-500" />
                         <span>View Project Details</span>
@@ -769,13 +769,13 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
                         <button
                           type="button"
                           onClick={() => setSelectedProjectForQuote(p)}
-                          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors"
+                          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors"
                         >
                           <Send className="w-3 h-3" />
                           <span>Give Quotation</span>
                         </button>
                       ) : (
-                        <div className="py-1.5 px-3 bg-emerald-50 rounded-xl text-center text-xs font-semibold text-emerald-800 border border-emerald-200 flex items-center justify-center gap-1.5">
+                        <div className="py-2 sm:py-1.5 px-3 bg-emerald-50 rounded-xl text-center text-xs font-semibold text-emerald-800 border border-emerald-200 flex items-center justify-center gap-1.5">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                           <span>Quotation Submitted</span>
                         </div>
@@ -791,7 +791,7 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
 
       {/* ── SECTION 3: MY QUOTATIONS ── */}
       {activeTab === 'quotations' && (
-        <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 space-y-4">
+        <div className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-6 lg:p-8 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-bold text-neutral-900">My Submitted Quotations</h2>
@@ -802,7 +802,7 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
           </div>
 
           {myQuotations.length === 0 ? (
-            <div className="p-12 text-center text-xs text-neutral-500 space-y-2">
+            <div className="p-8 sm:p-12 text-center text-xs text-neutral-500 space-y-2">
               <FileText className="w-8 h-8 text-neutral-400 mx-auto" />
               <p className="font-semibold text-neutral-800">No Quotations Submitted Yet</p>
               <p className="max-w-sm mx-auto">
@@ -826,10 +826,10 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
                 return (
                   <div
                     key={q.id}
-                    className="p-5 bg-neutral-50 rounded-2xl border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="p-4 sm:p-5 bg-neutral-50 rounded-2xl border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
                   >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 mb-1">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
                         <span
                           className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${
                             q.status === 'accepted'
@@ -846,7 +846,7 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
                         </span>
                       </div>
 
-                      <h4 className="text-sm font-bold text-neutral-900">{q.projectName || 'Project'}</h4>
+                      <h4 className="text-sm font-bold text-neutral-900 break-words">{q.projectName || 'Project'}</h4>
                       <p className="text-xs text-neutral-500">
                         Duration: <strong className="font-mono">{durationLabel}</strong> &bull;{' '}
                         {q.items?.length || 0} BOQ items &bull; BOQ Total:{' '}
@@ -859,7 +859,7 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
                       </p>
                     </div>
 
-                    <div className="text-right shrink-0">
+                    <div className="text-left sm:text-right shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-neutral-200/80">
                       <span className="text-[10px] uppercase tracking-wider text-neutral-400 font-bold block">
                         Proposed Budget
                       </span>
@@ -867,7 +867,7 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
                         {formatCurrencyAmount(primaryAmount, 'INR')}
                       </span>
                       {q.status === 'accepted' && (
-                        <span className="text-xs font-semibold text-emerald-700 flex items-center justify-end gap-1 mt-1">
+                        <span className="text-xs font-semibold text-emerald-700 flex items-center sm:justify-end gap-1 mt-1">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Contract Awarded to You</span>
                         </span>
@@ -892,39 +892,39 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
 
         return (
           <div
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150"
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 animate-in fade-in duration-150"
             onClick={() => setSelectedProjectForDetails(null)}
           >
             <div
               role="dialog"
               aria-modal="true"
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl border border-neutral-200 max-w-2xl w-full shadow-2xl overflow-hidden my-8"
+              className="bg-white rounded-2xl border border-neutral-200 max-w-2xl w-full max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden"
             >
-              <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200 bg-neutral-50">
-                <div>
+              <div className="flex items-start justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4 border-b border-neutral-200 bg-neutral-50 shrink-0">
+                <div className="min-w-0">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 block">
                     Marketplace Project Brief &bull; {p.status || 'In Planning'}
                   </span>
-                  <h3 className="text-base font-bold text-neutral-900 mt-0.5">{p.name}</h3>
+                  <h3 className="text-base font-bold text-neutral-900 mt-0.5 break-words">{p.name}</h3>
                   <p className="text-xs text-neutral-500 flex items-center gap-1 mt-0.5">
-                    <MapPin className="w-3 h-3 text-neutral-400" />
-                    <span>{locStr}</span>
+                    <MapPin className="w-3 h-3 text-neutral-400 shrink-0" />
+                    <span className="break-words">{locStr}</span>
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedProjectForDetails(null)}
-                  className="p-1 text-neutral-400 hover:text-neutral-900 rounded-lg cursor-pointer"
+                  className="inline-flex items-center justify-center w-10 h-10 sm:w-auto sm:h-auto sm:p-1 -mr-1.5 sm:mr-0 text-neutral-400 hover:text-neutral-900 rounded-lg cursor-pointer shrink-0"
                   aria-label="Close project details"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="p-6 space-y-5 max-h-[72vh] overflow-y-auto text-xs">
+              <div className="p-4 sm:p-6 space-y-5 flex-1 overflow-y-auto overscroll-contain text-xs">
                 {/* Summary Metrics */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200">
                     <span className="text-[10px] uppercase font-bold text-neutral-400 block">
                       Target Budget
@@ -973,7 +973,7 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
                   <h4 className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-2">
                     Plot &amp; Site Conditions
                   </h4>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 p-3.5 bg-neutral-50 rounded-xl border border-neutral-200">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3.5 bg-neutral-50 rounded-xl border border-neutral-200">
                     <div>
                       <span className="text-neutral-400 block text-[10px]">Plot Area</span>
                       <strong className="text-neutral-900 font-mono">
@@ -1048,17 +1048,17 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
               </div>
 
               {/* Details Modal Footer */}
-              <div className="px-6 py-4 bg-neutral-50 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="px-4 py-3.5 sm:px-6 sm:py-4 bg-neutral-50 border-t border-neutral-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => void handleDownloadBrief(p)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-neutral-100 text-neutral-800 border border-neutral-200 rounded-xl text-xs font-semibold cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 bg-white hover:bg-neutral-100 text-neutral-800 border border-neutral-200 rounded-xl text-xs font-semibold cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download Project Document</span>
                 </button>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   {!hasQuoted && !p.awardedContractorId && (
                     <button
                       type="button"
@@ -1066,7 +1066,7 @@ export const ContractorDashboard: FC<ContractorDashboardProps> = ({
                         setSelectedProjectForDetails(null)
                         setSelectedProjectForQuote(p)
                       }}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold cursor-pointer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>Give Quotation</span>

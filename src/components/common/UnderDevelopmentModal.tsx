@@ -21,14 +21,14 @@ export const UnderDevelopmentModal: FC<UnderDevelopmentModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-2xl border border-neutral-200 max-w-md w-full shadow-2xl p-6 space-y-4 animate-in zoom-in-95 duration-150"
+        className="bg-white rounded-2xl border border-neutral-200 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-2xl p-4 sm:p-6 space-y-4 animate-in zoom-in-95 duration-150"
       >
         <div className="flex items-start justify-between">
           <div className="w-10 h-10 rounded-xl bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-800 shrink-0">
@@ -37,7 +37,7 @@ export const UnderDevelopmentModal: FC<UnderDevelopmentModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-neutral-400 hover:text-neutral-900 rounded-lg transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center w-9 h-9 sm:w-auto sm:h-auto sm:p-1 text-neutral-400 hover:text-neutral-900 rounded-lg transition-colors cursor-pointer"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -60,7 +60,7 @@ export const UnderDevelopmentModal: FC<UnderDevelopmentModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-neutral-900 hover:bg-black text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer shadow-xs"
+            className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 bg-neutral-900 hover:bg-black text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer shadow-xs"
           >
             Understood
           </button>

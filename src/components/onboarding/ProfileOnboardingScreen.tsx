@@ -235,8 +235,8 @@ export const ProfileOnboardingScreen: FC<ProfileOnboardingScreenProps> = ({
           </div>
         ) : selectedRole === 'homeowner' ? (
           /* Step 2A: Complete Homeowner Profile */
-          <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-6 animate-in fade-in duration-200">
-            <div className="flex items-center justify-between pb-4 border-b border-neutral-200">
+          <div className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-8 shadow-sm space-y-5 sm:space-y-6 animate-in fade-in duration-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-neutral-200">
               <button
                 type="button"
                 onClick={() => setSelectedRole(null)}
@@ -340,7 +340,7 @@ export const ProfileOnboardingScreen: FC<ProfileOnboardingScreenProps> = ({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-6 py-2.5 bg-neutral-900 hover:bg-black text-white text-xs font-semibold rounded-xl transition-all shadow-xs cursor-pointer inline-flex items-center gap-2 disabled:opacity-50"
+                  className="w-full sm:w-auto px-6 py-2.5 min-h-[44px] sm:min-h-0 bg-neutral-900 hover:bg-black text-white text-xs font-semibold rounded-xl transition-all shadow-xs cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {isSubmitting ? (
                     <>
@@ -359,8 +359,8 @@ export const ProfileOnboardingScreen: FC<ProfileOnboardingScreenProps> = ({
           </div>
         ) : (
           /* Step 2B: Complete Contractor Profile */
-          <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-6 animate-in fade-in duration-200">
-            <div className="flex items-center justify-between pb-4 border-b border-neutral-200">
+          <div className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-8 shadow-sm space-y-5 sm:space-y-6 animate-in fade-in duration-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-neutral-200">
               <button
                 type="button"
                 onClick={() => setSelectedRole(null)}
@@ -536,7 +536,7 @@ export const ProfileOnboardingScreen: FC<ProfileOnboardingScreenProps> = ({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-6 py-2.5 bg-neutral-900 hover:bg-black text-white text-xs font-semibold rounded-xl transition-all shadow-xs cursor-pointer inline-flex items-center gap-2 disabled:opacity-50"
+                  className="w-full sm:w-auto px-6 py-2.5 min-h-[44px] sm:min-h-0 bg-neutral-900 hover:bg-black text-white text-xs font-semibold rounded-xl transition-all shadow-xs cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {isSubmitting ? (
                     <>

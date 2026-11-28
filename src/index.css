@@ -12,6 +12,12 @@
     --color-accent-soft: #F6E7DF;
   }
 
+  html,
+  body {
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
     background-color: #F6F3EE;
     color: #24211F;
@@ -19,8 +25,23 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     min-height: 100vh;
-    font-size: 15px;
-    line-height: 1.6;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  @media (min-width: 640px) {
+    body {
+      font-size: 15px;
+      line-height: 1.6;
+    }
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    touch-action: manipulation;
   }
 
   /* Respect reduced motion */

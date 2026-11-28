@@ -234,7 +234,7 @@ export const PlotDetailsTab: FC<PlotDetailsTabProps> = ({
   const areaDisplay = formatPlotAreaDisplay(plot.area, plot.unit)
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-5 sm:space-y-7">
       {/* Hidden real file input */}
       <input
         type="file"
@@ -247,7 +247,7 @@ export const PlotDetailsTab: FC<PlotDetailsTabProps> = ({
       {/* Top Banner & Edit Action Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         {/* Disclaimer Banner */}
-        <div className="p-4 rounded-2xl bg-[#F6E7DF]/70 border border-[#F6E7DF] flex items-start gap-3 text-xs sm:text-[13px] text-[#A94A2B] flex-1">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-[#F6E7DF]/70 border border-[#F6E7DF] flex items-start gap-3 text-xs sm:text-[13px] text-[#A94A2B] flex-1">
           <ShieldCheck className="w-5 h-5 shrink-0 text-[#C65D36] mt-0.5" />
           <p className="leading-relaxed">
             <strong>Site & Boundary Notice:</strong> OLTREX assists in architectural planning and data organization.
@@ -259,7 +259,7 @@ export const PlotDetailsTab: FC<PlotDetailsTabProps> = ({
           <button
             type="button"
             onClick={openEditModal}
-            className="px-4 py-2.5 text-xs sm:text-[13px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-center"
+            className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] sm:min-h-0 text-xs sm:text-[13px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
           >
             <Edit3 className="w-4 h-4" />
             <span>Edit Plot Details</span>
@@ -268,63 +268,63 @@ export const PlotDetailsTab: FC<PlotDetailsTabProps> = ({
       </div>
 
       {/* Grid: Dimensions & Boundary Setbacks */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7">
         {/* Left Card: Dimensions & Orientation */}
-        <div className="bg-white rounded-2xl border border-[#E5DDD5] p-7 shadow-xs space-y-6">
-          <div className="border-b border-[#E5DDD5] pb-3.5 flex items-center justify-between">
-            <div>
+        <div className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-7 shadow-xs space-y-5 sm:space-y-6">
+          <div className="border-b border-[#E5DDD5] pb-3.5 flex items-center justify-between gap-2">
+            <div className="min-w-0">
               <span className="text-xs uppercase tracking-wider font-bold text-[#C65D36] block">
                 Parcel Geometry
               </span>
-              <h3 className="text-lg font-bold text-[#24211F]">
+              <h3 className="text-base sm:text-lg font-bold text-[#24211F]">
                 Dimensions, Area & Solar Orientation
               </h3>
             </div>
             <InfoButton guidance={PLANNING_GUIDANCE.plotDimensions} align="right" />
           </div>
 
-          <div className="grid grid-cols-2 gap-3.5 text-xs">
-            <div className="p-3.5 bg-[#F6F3EE] rounded-xl border border-[#E5DDD5]">
-              <div className="flex items-center justify-between">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 sm:gap-3.5 text-xs">
+            <div className="p-3 sm:p-3.5 bg-[#F6F3EE] rounded-xl border border-[#E5DDD5] min-w-0">
+              <div className="flex items-center justify-between gap-1">
                 <span className="text-[#716A64] uppercase text-[11px] font-semibold tracking-wider">Total Land Area</span>
                 <InfoButton guidance={PLANNING_GUIDANCE.plotArea} />
               </div>
-              <span className="font-extrabold text-[#24211F] text-base block mt-1">
+              <span className="font-extrabold text-[#24211F] text-sm sm:text-base block mt-1 truncate">
                 {areaDisplay}
               </span>
             </div>
 
-            <div className="p-3.5 bg-[#F6F3EE] rounded-xl border border-[#E5DDD5]">
-              <div className="flex items-center justify-between">
+            <div className="p-3 sm:p-3.5 bg-[#F6F3EE] rounded-xl border border-[#E5DDD5] min-w-0">
+              <div className="flex items-center justify-between gap-1">
                 <span className="text-[#716A64] uppercase text-[11px] font-semibold tracking-wider">Plot Shape</span>
                 <InfoButton guidance={PLANNING_GUIDANCE.plotShape} />
               </div>
-              <span className="font-bold text-[#24211F] text-sm block mt-1">{plot.shape || 'Not specified'}</span>
+              <span className="font-bold text-[#24211F] text-sm block mt-1 truncate">{plot.shape || 'Not specified'}</span>
             </div>
 
-            <div className="p-3.5 bg-[#F6F3EE] rounded-xl border border-[#E5DDD5]">
-              <div className="flex items-center justify-between">
+            <div className="p-3 sm:p-3.5 bg-[#F6F3EE] rounded-xl border border-[#E5DDD5] min-w-0">
+              <div className="flex items-center justify-between gap-1">
                 <span className="text-[#716A64] uppercase text-[11px] font-semibold tracking-wider">Primary Facing</span>
                 <InfoButton guidance={PLANNING_GUIDANCE.plotFacing} />
               </div>
-              <span className="font-bold text-[#C65D36] text-sm block mt-1">
+              <span className="font-bold text-[#C65D36] text-sm block mt-1 truncate">
                 {plot.facing ? `${plot.facing} Orientation` : 'Not specified'}
               </span>
             </div>
 
-            <div className="p-3.5 bg-[#F6F3EE] rounded-xl border border-[#E5DDD5]">
-              <div className="flex items-center justify-between">
+            <div className="p-3 sm:p-3.5 bg-[#F6F3EE] rounded-xl border border-[#E5DDD5] min-w-0">
+              <div className="flex items-center justify-between gap-1">
                 <span className="text-[#716A64] uppercase text-[11px] font-semibold tracking-wider">Dimensions</span>
                 <InfoButton guidance={PLANNING_GUIDANCE.plotDimensions} />
               </div>
-              <span className="font-bold text-[#24211F] text-sm block mt-1">
+              <span className="font-bold text-[#24211F] text-sm block mt-1 truncate">
                 {dimensionsDisplay}
               </span>
             </div>
           </div>
 
           {/* Road Access */}
-          <div className="p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5] space-y-1 text-xs">
+          <div className="p-3.5 sm:p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5] space-y-1 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-[11px] uppercase tracking-wider text-[#716A64] font-semibold">Road Access & Frontage</span>
               <InfoButton guidance={PLANNING_GUIDANCE.roadAccess} />
@@ -339,12 +339,12 @@ export const PlotDetailsTab: FC<PlotDetailsTabProps> = ({
           </div>
 
           {/* Setbacks Visual List */}
-          <div className="p-4 rounded-xl bg-[#F6F3EE]/80 border border-[#E5DDD5] space-y-3">
+          <div className="p-3.5 sm:p-4 rounded-xl bg-[#F6F3EE]/80 border border-[#E5DDD5] space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#24211F] uppercase tracking-wider">Statutory Buffer Setbacks</span>
               <InfoButton guidance={PLANNING_GUIDANCE.setbacks} />
             </div>
-            <div className="grid grid-cols-3 gap-2.5 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
               <div className="bg-white p-3 rounded-xl border border-[#E5DDD5]">
                 <span className="text-[10px] text-[#716A64] font-bold uppercase block">Front</span>
                 <span className="font-extrabold text-[#24211F] text-sm mt-0.5 block">{plot.frontSetback || 'Not specified'}</span>
@@ -362,13 +362,13 @@ export const PlotDetailsTab: FC<PlotDetailsTabProps> = ({
         </div>
 
         {/* Right Card: Land Ownership, Soil & Terrain */}
-        <div className="bg-white rounded-2xl border border-[#E5DDD5] p-7 shadow-xs space-y-6">
-          <div className="border-b border-[#E5DDD5] pb-3.5 flex items-center justify-between">
-            <div>
+        <div className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-7 shadow-xs space-y-5 sm:space-y-6">
+          <div className="border-b border-[#E5DDD5] pb-3.5 flex items-center justify-between gap-2">
+            <div className="min-w-0">
               <span className="text-xs uppercase tracking-wider font-bold text-[#C65D36] block">
                 Site Profile
               </span>
-              <h3 className="text-lg font-bold text-[#24211F]">
+              <h3 className="text-base sm:text-lg font-bold text-[#24211F]">
                 Land Classification & Geotechnical Conditions
               </h3>
             </div>
@@ -376,39 +376,39 @@ export const PlotDetailsTab: FC<PlotDetailsTabProps> = ({
           </div>
 
           <div className="space-y-3 text-xs sm:text-[13px]">
-            <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5]">
+            <div className="flex flex-col min-[380px]:flex-row min-[380px]:items-center justify-between gap-1 sm:gap-3 p-3 sm:p-3.5 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5]">
               <div className="flex items-center gap-1.5">
                 <span className="text-[#716A64] font-medium">Zoning & Classification</span>
                 <InfoButton guidance={PLANNING_GUIDANCE.landClassification} />
               </div>
-              <span className="font-bold text-[#24211F]">{plot.landType || 'Not specified'}</span>
+              <span className="font-bold text-[#24211F] min-[380px]:text-right">{plot.landType || 'Not specified'}</span>
             </div>
 
-            <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5]">
+            <div className="flex flex-col min-[380px]:flex-row min-[380px]:items-center justify-between gap-1 sm:gap-3 p-3 sm:p-3.5 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5]">
               <div className="flex items-center gap-1.5">
                 <span className="text-[#716A64] font-medium">Title & Ownership Status</span>
                 <InfoButton guidance={PLANNING_GUIDANCE.ownershipStatus} />
               </div>
-              <span className="font-bold text-[#24211F]">{plot.ownershipStatus || 'Not specified'}</span>
+              <span className="font-bold text-[#24211F] min-[380px]:text-right">{plot.ownershipStatus || 'Not specified'}</span>
             </div>
 
-            <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5]">
+            <div className="flex flex-col min-[380px]:flex-row min-[380px]:items-center justify-between gap-1 sm:gap-3 p-3 sm:p-3.5 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5]">
               <div className="flex items-center gap-1.5">
                 <span className="text-[#716A64] font-medium">Topography & Gradient</span>
                 <InfoButton guidance={PLANNING_GUIDANCE.topography} />
               </div>
-              <span className="font-bold text-[#24211F]">{plot.terrain || 'Not specified'}</span>
+              <span className="font-bold text-[#24211F] min-[380px]:text-right">{plot.terrain || 'Not specified'}</span>
             </div>
 
-            <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5]">
+            <div className="flex flex-col min-[380px]:flex-row min-[380px]:items-center justify-between gap-1 sm:gap-3 p-3 sm:p-3.5 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5]">
               <div className="flex items-center gap-1.5">
                 <span className="text-[#716A64] font-medium">Drainage & Runoff</span>
                 <InfoButton guidance={PLANNING_GUIDANCE.drainage} />
               </div>
-              <span className="font-bold text-[#24211F]">{plot.drainage || 'Not specified'}</span>
+              <span className="font-bold text-[#24211F] min-[380px]:text-right">{plot.drainage || 'Not specified'}</span>
             </div>
 
-            <div className="p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5] space-y-1.5">
+            <div className="p-3.5 sm:p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5] space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#716A64]">Soil Investigation Status</span>
                 <InfoButton guidance={PLANNING_GUIDANCE.soilInvestigation} />
@@ -422,23 +422,23 @@ export const PlotDetailsTab: FC<PlotDetailsTabProps> = ({
       </div>
 
       {/* Utilities Infrastructure & Readiness Card */}
-      <div className="bg-white rounded-2xl border border-[#E5DDD5] p-7 shadow-xs space-y-5">
-        <div className="border-b border-[#E5DDD5] pb-3.5 flex items-center justify-between">
+      <div className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-7 shadow-xs space-y-4 sm:space-y-5">
+        <div className="border-b border-[#E5DDD5] pb-3.5 flex items-center justify-between gap-2">
           <div>
             <span className="text-xs uppercase tracking-wider font-bold text-[#C65D36] block">
               Grid & Service Connections
             </span>
-            <h3 className="text-lg font-bold text-[#24211F]">
+            <h3 className="text-base sm:text-lg font-bold text-[#24211F]">
               Utilities Infrastructure
             </h3>
           </div>
           <InfoButton guidance={PLANNING_GUIDANCE.waterSource} align="right" />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-[13px]">
-          <div className="p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5] flex items-start gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 text-xs sm:text-[13px]">
+          <div className="p-3.5 sm:p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5] flex items-start gap-3 sm:gap-3.5">
             <Droplets className="w-5 h-5 text-[#C65D36] shrink-0 mt-0.5" />
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-[#24211F] text-sm">Water Source</span>
                 <InfoButton guidance={PLANNING_GUIDANCE.waterSource} />
@@ -447,9 +447,9 @@ export const PlotDetailsTab: FC<PlotDetailsTabProps> = ({
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5] flex items-start gap-3.5">
+          <div className="p-3.5 sm:p-4 rounded-xl bg-[#F6F3EE] border border-[#E5DDD5] flex items-start gap-3 sm:gap-3.5">
             <Zap className="w-5 h-5 text-[#C65D36] shrink-0 mt-0.5" />
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-[#24211F] text-sm">Power Grid</span>
                 <InfoButton guidance={PLANNING_GUIDANCE.powerGrid} />
@@ -461,14 +461,14 @@ export const PlotDetailsTab: FC<PlotDetailsTabProps> = ({
       </div>
 
       {/* Survey Documents & Genuine Uploads Section */}
-      <div className="bg-white rounded-2xl border border-[#E5DDD5] p-7 shadow-xs space-y-5">
+      <div className="bg-white rounded-2xl border border-[#E5DDD5] p-4 sm:p-7 shadow-xs space-y-5">
         <div className="border-b border-[#E5DDD5] pb-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <div>
+          <div className="flex items-start sm:items-center gap-2 min-w-0">
+            <div className="min-w-0">
               <span className="text-xs uppercase tracking-wider font-bold text-[#C65D36] block">
                 Site Plans & Topographical Surveys
               </span>
-              <h3 className="text-lg font-bold text-[#24211F]">
+              <h3 className="text-base sm:text-lg font-bold text-[#24211F]">
                 Verified Attachments & Local Document Storage ({(plot.attachments || []).length})
               </h3>
             </div>
@@ -479,7 +479,7 @@ export const PlotDetailsTab: FC<PlotDetailsTabProps> = ({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={isUploading}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-[13px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs cursor-pointer self-start sm:self-auto disabled:opacity-60"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs sm:text-[13px] font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs cursor-pointer disabled:opacity-60 shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>{isUploading ? 'Storing File...' : 'Attach Real Document'}</span>
@@ -494,7 +494,7 @@ export const PlotDetailsTab: FC<PlotDetailsTabProps> = ({
         )}
 
         {(plot.attachments || []).length === 0 ? (
-          <div className="p-8 text-center border border-dashed border-[#E5DDD5] rounded-xl text-xs sm:text-sm text-[#716A64] space-y-1">
+          <div className="p-6 sm:p-8 text-center border border-dashed border-[#E5DDD5] rounded-xl text-xs sm:text-sm text-[#716A64] space-y-1">
             <p className="font-semibold text-[#24211F]">No documents attached yet.</p>
             <p>Upload site survey drawings, title documents, or soil test reports (PDF, PNG, JPG, up to 20 MB). Files are stored locally on this machine.</p>
           </div>
@@ -548,20 +548,20 @@ export const PlotDetailsTab: FC<PlotDetailsTabProps> = ({
       {/* Full Plot Details Edit Modal */}
       {showEditModal && (
         <div
-          className="fixed inset-0 z-50 bg-[#24211F]/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overscroll-contain"
+          className="fixed inset-0 z-50 bg-[#24211F]/50 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-6 overscroll-contain"
           onClick={handleCloseModal}
         >
           <div
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-[#E5DDD5] max-w-2xl w-full shadow-2xl flex flex-col max-h-[85vh] overflow-hidden overscroll-contain animate-in zoom-in-95 duration-150"
+            className="bg-white rounded-2xl border border-[#E5DDD5] max-w-2xl w-full shadow-2xl flex flex-col max-h-[92dvh] sm:max-h-[85vh] overflow-hidden overscroll-contain animate-in zoom-in-95 duration-150"
             onKeyDown={(e) => handleEnterKeyNavigation(e)}
           >
             {/* Modal Header */}
-            <div className="p-5 border-b border-[#E5DDD5] bg-[#F6F3EE] shrink-0 flex items-center justify-between">
+            <div className="p-4 sm:p-5 border-b border-[#E5DDD5] bg-[#F6F3EE] shrink-0 flex items-center justify-between">
               <div>
-                <h4 className="text-lg font-bold text-[#24211F]">Edit Plot & Boundary Details</h4>
+                <h4 className="text-base sm:text-lg font-bold text-[#24211F]">Edit Plot & Boundary Details</h4>
                 <p className="text-xs text-[#716A64] mt-0.5">
                   Update land geometry, orientation, buffer setbacks, and geotechnical conditions.
                 </p>
@@ -569,7 +569,7 @@ export const PlotDetailsTab: FC<PlotDetailsTabProps> = ({
             </div>
 
             {/* Modal Body with internal scrolling */}
-            <form onSubmit={handleFormSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 text-xs overscroll-contain">
+            <form onSubmit={handleFormSubmit} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 text-xs overscroll-contain">
               {/* Parcel Geometry */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -579,8 +579,8 @@ export const PlotDetailsTab: FC<PlotDetailsTabProps> = ({
                   <InfoButton guidance={PLANNING_GUIDANCE.plotDimensions} />
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="col-span-2">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <div className="sm:col-span-2">
                     <div className="flex items-center justify-between mb-1">
                       <label className="block text-xs font-semibold text-[#24211F]">
                         Total Land Area <span className="text-[#716A64] font-normal">(optional)</span>
@@ -595,12 +595,12 @@ export const PlotDetailsTab: FC<PlotDetailsTabProps> = ({
                         value={area}
                         onChange={(e) => setArea(e.target.value === '' ? '' : Number(e.target.value))}
                         placeholder="Leave blank if unknown"
-                        className="w-full px-3 py-2 bg-white border border-[#E5DDD5] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36]"
+                        className="min-w-0 flex-1 px-3 py-2 bg-white border border-[#E5DDD5] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#C65D36]/20 focus:border-[#C65D36]"
                       />
                       <select
                         value={unit}
                         onChange={(e) => setUnit(e.target.value as 'sq. ft.' | 'sq. m.')}
-                        className="px-2.5 py-2 bg-white border border-[#E5DDD5] rounded-xl text-sm text-[#24211F] font-semibold"
+                        className="px-2.5 py-2 bg-white border border-[#E5DDD5] rounded-xl text-sm text-[#24211F] font-semibold shrink-0"
                       >
                         <option value="sq. ft.">sq. ft.</option>
                         <option value="sq. m.">sq. m.</option>
@@ -921,17 +921,17 @@ export const PlotDetailsTab: FC<PlotDetailsTabProps> = ({
               </div>
 
               {/* Modal Buttons inside scrollable/sticky footer */}
-              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-[#E5DDD5]">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-2.5 pt-4 border-t border-[#E5DDD5]">
                 <button
                   type="button"
                   onClick={handleCloseModal}
-                  className="px-4 py-2 text-xs font-medium text-[#716A64] hover:bg-[#F6F3EE] rounded-xl transition-colors cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-medium text-[#716A64] hover:bg-[#F6F3EE] rounded-xl transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-bold text-white bg-[#C65D36] hover:bg-[#A94A2B] rounded-xl transition-colors shadow-xs cursor-pointer"
                 >
                   Save Plot Details
                 </button>

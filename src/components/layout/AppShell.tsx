@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import type { FC, ReactNode } from 'react'
 import {
   LayoutGrid,
@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import type { UserRole, UserProfile } from '../../types/profile'
 import { UnderDevelopmentModal } from '../common/UnderDevelopmentModal'
+import { useModalScrollLock } from '../../utils/modalScrollLock'
 
 export type NavigationTab =
   | 'overview'
@@ -93,6 +94,19 @@ export const AppShell: FC<AppShellProps> = ({
   const [personaMenuOpen, setPersonaMenuOpen] = useState(false)
   const [lockedModal, setLockedModal] = useState<{ title: string; message: string } | null>(null)
 
+  useModalScrollLock(mobileSidebarOpen)
+
+  useEffect(() => {
+    if (!mobileSidebarOpen) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileSidebarOpen(false)
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [mobileSidebarOpen])
+
   const isHomeowner = activeRole === 'homeowner'
   const profileDisplayName = activeProfile?.fullName || (isHomeowner ? 'Homeowner' : 'Contractor')
 
@@ -151,6 +165,7 @@ export const AppShell: FC<AppShellProps> = ({
 
   const handleNavClick = (item: (typeof navItems)[0]) => {
     if (item.isLocked) {
+      setMobileSidebarOpen(false)
       setLockedModal({
         title: item.label,
         message: item.lockMessage || 'This section is currently under development.',
@@ -164,25 +179,37 @@ export const AppShell: FC<AppShellProps> = ({
   const renderSidebarContent = () => (
     <div className="flex flex-col h-full bg-[#FAFAFA] border-r border-neutral-200 text-neutral-900 select-none">
       {/* 1. Brand & Workspace Header */}
-      <div className="p-5 border-b border-neutral-200 bg-white">
-        <div className="flex items-center justify-between">
+      <div className="p-4 sm:p-5 border-b border-neutral-200 bg-white">
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={onNavigateHome}
-            className="flex items-center gap-2.5 text-left group cursor-pointer focus:outline-none"
+            onClick={() => {
+              onNavigateHome()
+              setMobileSidebarOpen(false)
+            }}
+            className="flex items-center gap-2.5 text-left group cursor-pointer focus:outline-none min-w-0"
           >
-            <div className="w-8 h-8 rounded-lg bg-neutral-900 text-white flex items-center justify-center font-extrabold text-sm tracking-widest shadow-xs group-hover:bg-black transition-colors">
+            <div className="w-8 h-8 rounded-lg bg-neutral-900 text-white flex items-center justify-center font-extrabold text-sm tracking-widest shadow-xs group-hover:bg-black transition-colors shrink-0">
               O
             </div>
-            <div>
-              <div className="flex items-center gap-1.5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="font-extrabold tracking-wider text-base text-neutral-900">OLTREX</span>
                 <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 border border-neutral-200">
                   {isHomeowner ? 'Homeowner' : 'Contractor'}
                 </span>
               </div>
-              <p className="text-[11px] text-neutral-400 font-medium">Architectural Planning</p>
+              <p className="text-[11px] text-neutral-400 font-medium truncate">Architectural Planning</p>
             </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen(false)}
+            aria-label="Close navigation drawer"
+            className="lg:hidden inline-flex items-center justify-center w-10 h-10 -mr-1.5 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 rounded-xl transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -191,11 +218,11 @@ export const AppShell: FC<AppShellProps> = ({
           <button
             type="button"
             onClick={() => setPersonaMenuOpen(!personaMenuOpen)}
-            className="w-full flex items-center justify-between p-2 rounded-xl bg-neutral-50 hover:bg-neutral-100 border border-neutral-200 text-left transition-colors cursor-pointer"
+            className="w-full flex items-center justify-between p-2.5 sm:p-2 min-h-[44px] sm:min-h-0 rounded-xl bg-neutral-50 hover:bg-neutral-100 border border-neutral-200 text-left transition-colors cursor-pointer"
             aria-expanded={personaMenuOpen}
           >
             <div className="flex items-center gap-2 truncate">
-              <div className="w-5 h-5 rounded-md bg-neutral-900 text-white flex items-center justify-center text-[10px] font-bold">
+              <div className="w-5 h-5 rounded-md bg-neutral-900 text-white flex items-center justify-center text-[10px] font-bold shrink-0">
                 {isHomeowner ? 'H' : 'C'}
               </div>
               <div className="truncate">
@@ -217,8 +244,9 @@ export const AppShell: FC<AppShellProps> = ({
                 onClick={() => {
                   onRoleChange('homeowner')
                   setPersonaMenuOpen(false)
+                  setMobileSidebarOpen(false)
                 }}
-                className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium flex items-center justify-between cursor-pointer ${
+                className={`w-full text-left px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 rounded-lg text-xs font-medium flex items-center justify-between cursor-pointer ${
                   isHomeowner ? 'bg-neutral-900 text-white font-semibold' : 'text-neutral-700 hover:bg-neutral-50'
                 }`}
               >
@@ -230,8 +258,9 @@ export const AppShell: FC<AppShellProps> = ({
                 onClick={() => {
                   onRoleChange('contractor')
                   setPersonaMenuOpen(false)
+                  setMobileSidebarOpen(false)
                 }}
-                className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium flex items-center justify-between cursor-pointer ${
+                className={`w-full text-left px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 rounded-lg text-xs font-medium flex items-center justify-between cursor-pointer ${
                   !isHomeowner ? 'bg-neutral-900 text-white font-semibold' : 'text-neutral-700 hover:bg-neutral-50'
                 }`}
               >
@@ -261,7 +290,7 @@ export const AppShell: FC<AppShellProps> = ({
               disabled={isLocked}
               aria-disabled={isLocked}
               onClick={() => handleNavClick(item)}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${
+              className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 min-h-[44px] lg:min-h-0 rounded-xl text-xs font-medium transition-all ${
                 isLocked
                   ? 'opacity-60 text-neutral-400 bg-neutral-100/50 cursor-not-allowed'
                   : isActive
@@ -269,15 +298,15 @@ export const AppShell: FC<AppShellProps> = ({
                   : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 cursor-pointer'
               }`}
             >
-              <div className="flex items-center gap-2.5">
-                <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-neutral-500'}`} />
-                <span>{item.label}</span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-neutral-500'}`} />
+                <span className="truncate text-left">{item.label}</span>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 shrink-0">
                 {isLocked && (
                   <span className="inline-flex items-center gap-1 text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-neutral-200/80 text-neutral-500">
                     <Lock className="w-2.5 h-2.5" />
-                    <span>Coming Soon</span>
+                    <span>Soon</span>
                   </span>
                 )}
                 {item.count !== undefined && item.count > 0 && !isLocked && (
@@ -303,7 +332,7 @@ export const AppShell: FC<AppShellProps> = ({
                 onCreateProject()
                 setMobileSidebarOpen(false)
               }}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 min-h-[44px] lg:min-h-0 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Create Project</span>
@@ -313,7 +342,7 @@ export const AppShell: FC<AppShellProps> = ({
       </div>
 
       {/* 3. Bottom User & Authentication Section */}
-      <div className="p-4 border-t border-neutral-200 bg-white space-y-3">
+      <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-neutral-200 bg-white space-y-3">
         {isAuthenticated ? (
           <div>
             <div className="flex items-center justify-between mb-2">
@@ -323,8 +352,11 @@ export const AppShell: FC<AppShellProps> = ({
               </span>
               <button
                 type="button"
-                onClick={onOpenAccountStatus}
-                className="text-[11px] text-neutral-400 hover:text-neutral-800 underline cursor-pointer"
+                onClick={() => {
+                  setMobileSidebarOpen(false)
+                  onOpenAccountStatus()
+                }}
+                className="text-[11px] text-neutral-400 hover:text-neutral-800 underline cursor-pointer py-1"
               >
                 Status
               </button>
@@ -342,7 +374,7 @@ export const AppShell: FC<AppShellProps> = ({
                   {(userDisplayName || profileDisplayName).charAt(0).toUpperCase()}
                 </div>
               )}
-              <div className="truncate flex-1">
+              <div className="truncate flex-1 min-w-0">
                 <p className="text-xs font-semibold text-neutral-900 truncate leading-tight">
                   {userDisplayName || profileDisplayName}
                 </p>
@@ -355,15 +387,21 @@ export const AppShell: FC<AppShellProps> = ({
             <div className="flex items-center justify-between pt-2">
               <button
                 type="button"
-                onClick={onOpenProfile}
-                className="text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
+                onClick={() => {
+                  setMobileSidebarOpen(false)
+                  onOpenProfile()
+                }}
+                className="text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer py-1.5"
               >
                 Profile &amp; Settings
               </button>
               <button
                 type="button"
-                onClick={onSignOut}
-                className="inline-flex items-center gap-1 text-xs font-medium text-neutral-500 hover:text-neutral-900 cursor-pointer"
+                onClick={() => {
+                  setMobileSidebarOpen(false)
+                  onSignOut()
+                }}
+                className="inline-flex items-center gap-1 text-xs font-medium text-neutral-500 hover:text-neutral-900 cursor-pointer py-1.5"
                 title="Sign Out"
               >
                 <LogOut className="w-3.5 h-3.5" />
@@ -386,15 +424,21 @@ export const AppShell: FC<AppShellProps> = ({
             </p>
             <button
               type="button"
-              onClick={onOpenSignIn}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+              onClick={() => {
+                setMobileSidebarOpen(false)
+                onOpenSignIn()
+              }}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[44px] lg:min-h-0 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
             >
               <span>Sign In / Register</span>
             </button>
             {import.meta.env.DEV && onResetDemo && (
               <button
                 type="button"
-                onClick={onResetDemo}
+                onClick={() => {
+                  setMobileSidebarOpen(false)
+                  onResetDemo()
+                }}
                 className="w-full text-center text-[10px] text-neutral-400 hover:text-neutral-700 underline cursor-pointer pt-1"
               >
                 Reset Demo Data (Dev Only)
@@ -418,9 +462,12 @@ export const AppShell: FC<AppShellProps> = ({
         <div
           className="lg:hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex animate-in fade-in duration-150"
           onClick={() => setMobileSidebarOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation menu"
         >
           <div
-            className="w-72 max-w-[85vw] h-full shadow-2xl animate-in slide-in-from-left duration-200"
+            className="w-72 max-w-[85vw] h-full shadow-2xl animate-in slide-in-from-left duration-200 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {renderSidebarContent()}
@@ -431,46 +478,64 @@ export const AppShell: FC<AppShellProps> = ({
       {/* Primary Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-white">
         {/* Top App Bar: Breadcrumbs, Mobile Toggle & Top Controls */}
-        <header className="sticky top-0 z-20 h-14 bg-white/95 backdrop-blur-md border-b border-neutral-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-          <div className="flex items-center gap-3 truncate">
+        <header className="sticky top-0 z-20 min-h-14 pt-[env(safe-area-inset-top)] bg-white/95 backdrop-blur-md border-b border-neutral-200 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
             {/* Mobile Hamburger Toggle */}
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
-              className="lg:hidden p-1.5 text-neutral-600 hover:text-neutral-900 rounded-lg hover:bg-neutral-100 transition-colors cursor-pointer"
+              className="lg:hidden inline-flex items-center justify-center w-11 h-11 -ml-1.5 text-neutral-600 hover:text-neutral-900 rounded-xl hover:bg-neutral-100 transition-colors cursor-pointer shrink-0"
               aria-label="Open sidebar navigation"
+              aria-expanded={mobileSidebarOpen}
             >
               {mobileSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
             {/* Breadcrumb Hierarchy */}
-            <nav className="flex items-center gap-2 text-xs font-medium text-neutral-500 truncate" aria-label="Breadcrumb">
+            <nav
+              className="flex items-center gap-1.5 sm:gap-2 text-xs font-medium text-neutral-500 min-w-0 flex-1"
+              aria-label="Breadcrumb"
+            >
               <button
                 type="button"
                 onClick={onNavigateHome}
-                className="hover:text-neutral-900 transition-colors cursor-pointer"
+                className="hidden sm:inline hover:text-neutral-900 transition-colors cursor-pointer shrink-0"
               >
                 OLTREX
               </button>
-              <span className="text-neutral-300">/</span>
-              <span className="text-neutral-400 capitalize">
+              <span className="hidden sm:inline text-neutral-300 shrink-0">/</span>
+              <span className="hidden md:inline text-neutral-400 capitalize shrink-0">
                 {isHomeowner ? 'Homeowner' : 'Contractor'}
               </span>
-              <span className="text-neutral-300">/</span>
-              <span className="capitalize text-neutral-800 font-medium">
-                {currentTab === 'projects' ? 'My Projects' : currentTab === 'opportunities' ? 'Opportunities' : currentTab}
-              </span>
+              <span className="hidden md:inline text-neutral-300 shrink-0">/</span>
+              <button
+                type="button"
+                onClick={() => onSelectTab(currentTab)}
+                className={`capitalize transition-colors cursor-pointer truncate ${
+                  currentScreen === 'workspace' && projectName
+                    ? 'hidden min-[380px]:inline text-neutral-500 hover:text-neutral-900 shrink-0'
+                    : 'text-neutral-800 font-semibold min-w-0'
+                }`}
+              >
+                {currentTab === 'projects'
+                  ? 'My Projects'
+                  : currentTab === 'opportunities'
+                  ? 'Opportunities'
+                  : currentTab}
+              </button>
               {currentScreen === 'workspace' && projectName && (
                 <>
-                  <span className="text-neutral-300">/</span>
-                  <span className="font-semibold text-neutral-900 truncate max-w-xs">{projectName}</span>
+                  <span className="hidden min-[380px]:inline text-neutral-300 shrink-0">/</span>
+                  <span className="font-semibold text-neutral-900 truncate min-w-0 sm:max-w-xs">
+                    {projectName}
+                  </span>
                 </>
               )}
             </nav>
           </div>
 
           {/* Right Top Bar Quick Controls */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={() => onRoleChange(isHomeowner ? 'contractor' : 'homeowner')}
@@ -485,9 +550,12 @@ export const AppShell: FC<AppShellProps> = ({
               <button
                 type="button"
                 onClick={onCreateProject}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-neutral-900 hover:bg-black text-white rounded-lg text-xs font-medium transition-colors cursor-pointer"
+                aria-label="New Project"
+                title="New Project"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-0 px-2.5 sm:px-3 py-1.5 bg-neutral-900 hover:bg-black text-white rounded-lg text-xs font-medium transition-colors cursor-pointer shrink-0"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span className="hidden min-[380px]:inline sm:hidden">New</span>
                 <span className="hidden sm:inline">New Project</span>
               </button>
             )}
@@ -496,13 +564,13 @@ export const AppShell: FC<AppShellProps> = ({
 
         {/* Central Working Area + Optional Contextual Panel Layout */}
         <div className="flex-1 flex flex-col xl:flex-row min-w-0">
-          <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 xl:p-10 max-w-6xl">
+          <main className="flex-1 min-w-0 p-3.5 sm:p-6 lg:p-8 xl:p-10 pb-[max(1.5rem,env(safe-area-inset-bottom))] max-w-6xl">
             {children}
           </main>
 
           {/* Contextual Side Panel */}
           {rightPanel && (
-            <aside className="w-full xl:w-80 shrink-0 border-t xl:border-t-0 xl:border-l border-neutral-200 bg-[#FAFAFA] p-6 space-y-6">
+            <aside className="w-full xl:w-80 shrink-0 border-t xl:border-t-0 xl:border-l border-neutral-200 bg-[#FAFAFA] p-4 sm:p-6 space-y-6">
               {rightPanel}
             </aside>
           )}

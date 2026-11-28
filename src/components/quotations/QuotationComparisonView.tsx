@@ -131,10 +131,10 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
         </div>
       )}
       {/* Marketplace Publishing & Award Status Banner */}
-      <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-neutral-200">
+      <div className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-6 lg:p-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-neutral-200">
           <div>
-            <div className="flex items-center gap-2 mb-1.5">
+            <div className="flex flex-wrap items-center gap-2 mb-1.5">
               <span
                 className={`text-[11px] uppercase font-bold tracking-wider px-2 py-0.5 rounded border ${
                   isPublished
@@ -151,7 +151,7 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
                 </span>
               )}
             </div>
-            <h2 className="text-xl font-bold tracking-tight text-neutral-900">
+            <h2 className="text-lg sm:text-xl font-bold tracking-tight text-neutral-900">
               Contractor Quotations & Proposals
             </h2>
             <p className="text-xs text-neutral-500 mt-1 max-w-xl leading-relaxed">
@@ -250,9 +250,9 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
                 }`}
               >
                 {/* Quotation Header Card */}
-                <div className="p-6">
+                <div className="p-4 sm:p-6">
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-neutral-200">
-                    <div className="flex items-start gap-3.5 min-w-0">
+                    <div className="flex items-start gap-3 sm:gap-3.5 min-w-0">
                       <div
                         className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
                           isAccepted
@@ -283,7 +283,7 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
                           )}
                         </div>
 
-                        <h3 className="text-base font-bold text-neutral-900 truncate">
+                        <h3 className="text-base font-bold text-neutral-900 break-words sm:truncate">
                           {q.contractorBusiness || q.contractorName}
                         </h3>
                         <p className="text-xs text-neutral-500">
@@ -293,12 +293,12 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
                     </div>
 
                     {/* Financial & Duration Snapshot */}
-                    <div className="flex flex-wrap items-center gap-4 sm:gap-5 lg:text-right">
-                      <div>
+                    <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-5 w-full lg:w-auto lg:text-right">
+                      <div className="min-[360px]:col-span-2 sm:col-span-1 p-2.5 sm:p-0 bg-neutral-50 sm:bg-transparent rounded-xl sm:rounded-none border border-neutral-200 sm:border-0">
                         <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-400 block">
                           Proposed Budget
                         </span>
-                        <span className="text-xl font-bold text-neutral-900 font-mono">
+                        <span className="text-lg sm:text-xl font-bold text-neutral-900 font-mono">
                           {hasProposedBudget
                             ? formatCurrencyAmount(q.contractorProposedBudget!, currencyCode)
                             : '—'}
@@ -316,7 +316,7 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
                         ) : null}
                       </div>
 
-                      <div className="pl-4 border-l border-neutral-200">
+                      <div className="p-2.5 sm:p-0 bg-neutral-50 sm:bg-transparent rounded-xl sm:rounded-none border border-neutral-200 sm:border-0 sm:pl-4 sm:border-l sm:border-neutral-200">
                         <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-400 block">
                           BOQ Total
                         </span>
@@ -325,7 +325,7 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
                         </span>
                       </div>
 
-                      <div className="pl-4 border-l border-neutral-200">
+                      <div className="p-2.5 sm:p-0 bg-neutral-50 sm:bg-transparent rounded-xl sm:rounded-none border border-neutral-200 sm:border-0 sm:pl-4 sm:border-l sm:border-neutral-200">
                         <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-400 block">
                           Expected Completion
                         </span>
@@ -379,11 +379,11 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
                   </div>
 
                   {/* Itemized Line Items Table Toggle */}
-                  <div className="pt-4 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 mt-4">
+                  <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-neutral-100 mt-4">
                     <button
                       type="button"
                       onClick={() => setExpandedQuoteId(isExpanded ? null : q.id)}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-700 hover:text-neutral-900 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-700 hover:text-neutral-900 cursor-pointer py-1.5 self-start sm:self-auto"
                     >
                       {isExpanded ? (
                         <>
@@ -399,13 +399,13 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
                     </button>
 
                     {/* Action Buttons */}
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
                       {!isDemoMode && !isAwarded && q.status === 'submitted' && (
                         <>
                           <button
                             type="button"
                             onClick={() => setQuoteToReject(q)}
-                            className="px-3 py-1.5 border border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 text-neutral-600 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+                            className="px-3 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 border border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 text-neutral-600 rounded-lg text-xs font-medium transition-colors cursor-pointer text-center"
                           >
                             Decline Bid
                           </button>
@@ -413,7 +413,7 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setQuoteToAccept(q)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-neutral-900 hover:bg-black text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 bg-neutral-900 hover:bg-black text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Award Contract</span>
@@ -429,8 +429,8 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
                       <h4 className="text-xs font-semibold text-neutral-900 mb-2">
                         Bill of Quantities (BOQ)
                       </h4>
-                      <div className="overflow-x-auto rounded-xl border border-neutral-200">
-                        <table className="w-full text-left text-xs">
+                      <div className="overflow-x-auto max-w-full rounded-xl border border-neutral-200">
+                        <table className="w-full min-w-[520px] text-left text-xs">
                           <thead className="bg-neutral-50 text-neutral-500 border-b border-neutral-200 font-medium">
                             <tr>
                               <th className="py-2.5 px-3">Item</th>
@@ -496,14 +496,14 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
       {/* Reject Modal */}
       {quoteToReject && (
         <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 animate-in fade-in duration-150"
           onClick={() => setQuoteToReject(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-neutral-200 max-w-md w-full p-6 shadow-2xl my-8"
+            className="bg-white rounded-2xl border border-neutral-200 max-w-md w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl"
           >
             <h3 className="text-base font-bold text-neutral-900 mb-1">Decline Tender Proposal</h3>
             <p className="text-xs text-neutral-500 mb-3 leading-relaxed">
@@ -514,20 +514,20 @@ export const QuotationComparisonView: FC<QuotationComparisonViewProps> = ({
               placeholder="e.g. Budget variance or timeline schedule mismatch..."
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900 mb-3"
+              className="w-full px-3 py-2.5 sm:py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900 mb-3"
             />
-            <div className="flex items-center justify-end gap-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setQuoteToReject(null)}
-                className="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
+                className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmReject}
-                className="px-4 py-2 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors"
               >
                 Decline Proposal
               </button>

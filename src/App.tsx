@@ -806,12 +806,12 @@ export function App() {
       onResetDemo={() => setShowResetConfirm(true)}
     >
       {persistenceError && (
-        <div className="mb-4 p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 flex items-center justify-between gap-2">
-          <span>{persistenceError}</span>
+        <div className="mb-4 p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <span className="break-words min-w-0">{persistenceError}</span>
           <button
             type="button"
             onClick={() => setPersistenceError(null)}
-            className="font-semibold text-red-700 hover:underline cursor-pointer shrink-0"
+            className="font-semibold text-red-700 hover:underline cursor-pointer shrink-0 self-end sm:self-auto min-h-[36px] sm:min-h-0 px-2 sm:px-0"
           >
             Dismiss
           </button>
@@ -942,9 +942,9 @@ export function App() {
             }}
           />
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-5 sm:space-y-6">
             <div className="pb-4 border-b border-neutral-200">
-              <h1 className="text-2xl font-bold tracking-tight text-neutral-900">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900">
                 Quotation Comparison &amp; Tenders
               </h1>
               <p className="text-xs text-neutral-500 mt-1">
@@ -953,7 +953,7 @@ export function App() {
             </div>
 
             {projects.length === 0 ? (
-              <div className="p-12 text-center bg-white rounded-2xl border border-dashed border-neutral-200 space-y-3">
+              <div className="p-6 sm:p-12 text-center bg-white rounded-2xl border border-dashed border-neutral-200 space-y-3">
                 <h3 className="text-sm font-semibold text-neutral-900">No Projects in Portfolio</h3>
                 <p className="text-xs text-neutral-500 max-w-sm mx-auto leading-relaxed">
                   Create an architectural brief and publish it as an opportunity to start receiving bids from verified contractors.
@@ -961,7 +961,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={handleOpenCreate}
-                  className="px-4 py-2 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                  className="px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Create Project Brief
                 </button>
@@ -1111,25 +1111,25 @@ export function App() {
       )}
 
       {showResetConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-neutral-200 p-6 max-w-md w-full shadow-2xl space-y-3">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-6 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-2xl space-y-3">
             <h4 className="text-base font-bold text-neutral-900">Reset to Demo State?</h4>
             <p className="text-xs text-neutral-500 leading-relaxed">
               This will restore the sample demo project and the interactive demo profiles (Homeowner and Contractor).
               Any local draft records will be reset to the original sample state.
             </p>
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-neutral-200">
               <button
                 type="button"
                 onClick={() => setShowResetConfirm(false)}
-                className="px-3.5 py-1.5 text-xs font-medium text-neutral-600 hover:text-neutral-900 rounded-lg transition-colors cursor-pointer"
+                className="w-full sm:w-auto px-3.5 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs font-medium text-neutral-600 hover:text-neutral-900 rounded-lg transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleResetDemo}
-                className="px-4 py-1.5 text-xs font-semibold text-white bg-neutral-900 hover:bg-black rounded-lg transition-colors shadow-xs cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-neutral-900 hover:bg-black rounded-lg transition-colors shadow-xs cursor-pointer"
               >
                 Reset Demo
               </button>

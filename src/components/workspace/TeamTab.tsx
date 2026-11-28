@@ -256,10 +256,10 @@ export const TeamTab: FC<TeamTabProps> = ({
       </div>
 
       {/* Top Header Card */}
-      <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-neutral-200">
+      <div className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-6 lg:p-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-neutral-200">
           <div>
-            <div className="flex items-center gap-2 mb-1.5">
+            <div className="flex flex-wrap items-center gap-2 mb-1.5">
               <span className="text-[11px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-neutral-100 text-neutral-800 border border-neutral-200">
                 Team & Labour
               </span>
@@ -267,7 +267,7 @@ export const TeamTab: FC<TeamTabProps> = ({
                 {members.length} Stakeholders Assigned
               </span>
             </div>
-            <h3 className="text-xl font-bold tracking-tight text-neutral-900">
+            <h3 className="text-lg sm:text-xl font-bold tracking-tight text-neutral-900">
               Project Team & Workforce
             </h3>
             <p className="text-xs text-neutral-500 mt-1 max-w-xl leading-relaxed">
@@ -275,33 +275,33 @@ export const TeamTab: FC<TeamTabProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto shrink-0">
             <button
               type="button"
               onClick={() => openAddModal('professional')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-neutral-800 bg-white hover:bg-neutral-50 border border-neutral-200 rounded-xl transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs font-semibold text-neutral-800 bg-white hover:bg-neutral-50 border border-neutral-200 rounded-xl transition-colors cursor-pointer"
             >
-              <Briefcase className="w-3.5 h-3.5 text-neutral-500" />
+              <Briefcase className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
               <span>Add Consultant</span>
             </button>
             <button
               type="button"
               onClick={() => openAddModal('labour')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-neutral-900 hover:bg-black rounded-xl transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-neutral-900 hover:bg-black rounded-xl transition-colors cursor-pointer"
             >
-              <HardHat className="w-3.5 h-3.5" />
+              <HardHat className="w-3.5 h-3.5 shrink-0" />
               <span>Add Workforce</span>
             </button>
           </div>
         </div>
 
         {/* Category Filters */}
-        <div className="pt-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex p-1 bg-neutral-50 border border-neutral-200 rounded-xl text-xs font-medium">
+        <div className="pt-4 flex items-center justify-between gap-3 overflow-x-auto max-w-full">
+          <div className="inline-flex p-1 bg-neutral-50 border border-neutral-200 rounded-xl text-xs font-medium shrink-0">
             <button
               type="button"
               onClick={() => setActiveCategory('all')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              className={`px-3 py-2 sm:py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                 activeCategory === 'all'
                   ? 'bg-neutral-900 text-white font-semibold shadow-xs'
                   : 'text-neutral-600 hover:text-neutral-900'
@@ -312,7 +312,7 @@ export const TeamTab: FC<TeamTabProps> = ({
             <button
               type="button"
               onClick={() => setActiveCategory('professionals')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              className={`px-3 py-2 sm:py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                 activeCategory === 'professionals'
                   ? 'bg-neutral-900 text-white font-semibold shadow-xs'
                   : 'text-neutral-600 hover:text-neutral-900'
@@ -323,7 +323,7 @@ export const TeamTab: FC<TeamTabProps> = ({
             <button
               type="button"
               onClick={() => setActiveCategory('labour')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              className={`px-3 py-2 sm:py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                 activeCategory === 'labour'
                   ? 'bg-neutral-900 text-white font-semibold shadow-xs'
                   : 'text-neutral-600 hover:text-neutral-900'
@@ -337,16 +337,16 @@ export const TeamTab: FC<TeamTabProps> = ({
 
       {/* Awarded General Contractor Banner (if assigned) */}
       {project.awardedContractorName && (
-        <div className="p-4 sm:p-5 bg-neutral-50 rounded-2xl border border-neutral-200 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
+        <div className="p-4 sm:p-5 bg-neutral-50 rounded-2xl border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-neutral-900 text-white flex items-center justify-center shrink-0">
               <HardHat className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 block">
                 Primary Awarded Contractor
               </span>
-              <h4 className="text-sm font-bold text-neutral-900">
+              <h4 className="text-sm font-bold text-neutral-900 break-words">
                 {project.awardedContractorName}
               </h4>
               <p className="text-xs text-neutral-500">
@@ -354,7 +354,7 @@ export const TeamTab: FC<TeamTabProps> = ({
               </p>
             </div>
           </div>
-          <span className="px-2.5 py-1 rounded-full bg-neutral-900 text-white text-[11px] font-medium flex items-center gap-1 shrink-0">
+          <span className="px-2.5 py-1 rounded-full bg-neutral-900 text-white text-[11px] font-medium flex items-center gap-1 shrink-0 self-start sm:self-auto">
             <CheckCircle2 className="w-3 h-3 text-neutral-300" />
             Contract Active
           </span>
@@ -494,34 +494,35 @@ export const TeamTab: FC<TeamTabProps> = ({
       {/* Member Setup / Edit Modal */}
       {showMemberModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 animate-in fade-in duration-150"
           onClick={() => setShowMemberModal(false)}
         >
           <div
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-neutral-200 max-w-lg w-full shadow-2xl overflow-hidden my-8"
+            className="bg-white rounded-2xl border border-neutral-200 max-w-lg w-full max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden"
           >
-            <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-neutral-200">
+            <div className="flex items-center justify-between px-4 py-3.5 sm:px-6 sm:pt-6 sm:pb-4 border-b border-neutral-200 shrink-0">
               <h3 className="text-base font-bold text-neutral-900">
                 {editingMember ? 'Edit Stakeholder' : 'Add Team Member'}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowMemberModal(false)}
-                className="p-1 text-neutral-400 hover:text-neutral-900 rounded-lg cursor-pointer"
+                className="inline-flex items-center justify-center w-9 h-9 sm:w-auto sm:h-auto sm:p-1 text-neutral-400 hover:text-neutral-900 rounded-lg cursor-pointer"
+                aria-label="Close modal"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto overscroll-contain flex-1">
               <div>
                 <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
                   Category
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -687,17 +688,17 @@ export const TeamTab: FC<TeamTabProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-4 border-t border-neutral-200">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-4 border-t border-neutral-200">
                 <button
                   type="button"
                   onClick={() => setShowMemberModal(false)}
-                  className="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
+                  className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors"
                 >
                   Save Member
                 </button>
@@ -710,34 +711,35 @@ export const TeamTab: FC<TeamTabProps> = ({
       {/* Log Wage Payment Modal */}
       {showPaymentModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 animate-in fade-in duration-150"
           onClick={() => setShowPaymentModal(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-neutral-200 max-w-md w-full shadow-2xl overflow-hidden my-8"
+            className="bg-white rounded-2xl border border-neutral-200 max-w-md w-full max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden"
           >
-            <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-neutral-200">
-              <div>
+            <div className="flex items-center justify-between px-4 py-3.5 sm:px-6 sm:pt-6 sm:pb-4 border-b border-neutral-200 shrink-0">
+              <div className="min-w-0">
                 <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-500 block">
                   Disburse Wage
                 </span>
-                <h3 className="text-base font-bold text-neutral-900">
+                <h3 className="text-base font-bold text-neutral-900 truncate">
                   Log Wage: {showPaymentModal.name}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowPaymentModal(null)}
-                className="p-1 text-neutral-400 hover:text-neutral-900 rounded-lg cursor-pointer"
+                className="inline-flex items-center justify-center w-9 h-9 sm:w-auto sm:h-auto sm:p-1 text-neutral-400 hover:text-neutral-900 rounded-lg cursor-pointer shrink-0"
+                aria-label="Close modal"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleRecordPayment} className="p-6 space-y-4">
+            <form onSubmit={handleRecordPayment} className="p-4 sm:p-6 space-y-4 overflow-y-auto overscroll-contain flex-1">
               <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200 text-xs text-neutral-600 font-mono">
                 <span>Daily Rate: </span>
                 <strong className="text-neutral-900">
@@ -745,7 +747,7 @@ export const TeamTab: FC<TeamTabProps> = ({
                 </strong>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
                     Days Worked
@@ -779,7 +781,7 @@ export const TeamTab: FC<TeamTabProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
                     Date
@@ -823,17 +825,17 @@ export const TeamTab: FC<TeamTabProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-4 border-t border-neutral-200">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-4 border-t border-neutral-200">
                 <button
                   type="button"
                   onClick={() => setShowPaymentModal(null)}
-                  className="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
+                  className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 bg-neutral-900 hover:bg-black text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors"
                 >
                   Record Payment
                 </button>

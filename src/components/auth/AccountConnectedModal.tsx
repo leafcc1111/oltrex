@@ -28,17 +28,17 @@ export const AccountConnectedModal: FC<AccountConnectedModalProps> = ({ isOpen, 
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-2xl border border-neutral-200 max-w-md w-full shadow-2xl overflow-hidden my-8 animate-in zoom-in-95 duration-150"
+        className="bg-white rounded-2xl border border-neutral-200 max-w-md w-full max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200 bg-neutral-50">
+        <div className="flex items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4 border-b border-neutral-200 bg-neutral-50 shrink-0">
           <div className="flex items-center gap-2">
             <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-neutral-900 text-white flex items-center gap-1">
               <CheckCircle2 className="w-3 h-3" /> Google Account Connected
@@ -47,7 +47,7 @@ export const AccountConnectedModal: FC<AccountConnectedModalProps> = ({ isOpen, 
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-neutral-400 hover:text-neutral-900 rounded-lg transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center w-9 h-9 sm:w-auto sm:h-auto sm:p-1 text-neutral-400 hover:text-neutral-900 rounded-lg transition-colors cursor-pointer"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -55,7 +55,7 @@ export const AccountConnectedModal: FC<AccountConnectedModalProps> = ({ isOpen, 
         </div>
 
         {/* Content Body */}
-        <div className="p-6 space-y-4">
+        <div className="p-4 sm:p-6 space-y-4 overflow-y-auto overscroll-contain flex-1">
           {/* User Profile Card */}
           <div className="flex items-start gap-3.5 p-3.5 bg-neutral-50 rounded-xl border border-neutral-200">
             {avatarUrl ? (
@@ -117,7 +117,7 @@ export const AccountConnectedModal: FC<AccountConnectedModalProps> = ({ isOpen, 
         </div>
 
         {/* Footer Actions */}
-        <div className="px-6 py-3.5 bg-neutral-50 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-4 py-3.5 sm:px-6 bg-neutral-50 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <button
             type="button"
             onClick={handleSignOut}

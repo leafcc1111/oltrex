@@ -83,7 +83,7 @@ const HomeownerProfileForm: FC<InnerFormProps> = ({ profile, defaultName, defaul
   }
 
   return (
-    <form onSubmit={handleSubmit} className="p-6 space-y-4">
+    <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto overscroll-contain flex-1">
       {/* Full Name (Required) */}
       <div>
         <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
@@ -210,17 +210,17 @@ const HomeownerProfileForm: FC<InnerFormProps> = ({ profile, defaultName, defaul
       </div>
 
       {/* Actions */}
-      <div className="pt-4 flex items-center justify-end gap-2 border-t border-neutral-200">
+      <div className="pt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 border-t border-neutral-200">
         <button
           type="button"
           onClick={onCancel}
-          className="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:text-neutral-900 rounded-lg transition-colors cursor-pointer"
+          className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-medium text-neutral-600 hover:text-neutral-900 rounded-lg transition-colors cursor-pointer"
         >
           Cancel
         </button>
         <button
           type="submit"
-          className="px-4 py-2 text-xs font-semibold text-white bg-neutral-900 hover:bg-black rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
+          className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-neutral-900 hover:bg-black rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
         >
           <CheckCircle2 className="w-3.5 h-3.5" />
           <span>Save Homeowner Profile</span>
@@ -244,17 +244,17 @@ export const HomeownerProfileModal: FC<HomeownerProfileModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 animate-in fade-in duration-150"
       onClick={onCancel}
     >
       <div
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-2xl border border-neutral-200 max-w-lg w-full shadow-2xl overflow-hidden my-8 animate-in zoom-in-95 duration-150"
+        className="bg-white rounded-2xl border border-neutral-200 max-w-lg w-full max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200 bg-neutral-50">
+        <div className="flex items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4 border-b border-neutral-200 bg-neutral-50 shrink-0">
           <div>
             <div className="flex items-center gap-1.5">
               <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-neutral-900 text-white">
@@ -269,7 +269,7 @@ export const HomeownerProfileModal: FC<HomeownerProfileModalProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="p-1 text-neutral-400 hover:text-neutral-900 rounded-lg transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center w-9 h-9 sm:w-auto sm:h-auto sm:p-1 text-neutral-400 hover:text-neutral-900 rounded-lg transition-colors cursor-pointer shrink-0"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -277,7 +277,7 @@ export const HomeownerProfileModal: FC<HomeownerProfileModalProps> = ({
         </div>
 
         {/* Privacy Note */}
-        <div className="px-6 py-2.5 bg-neutral-50/50 border-b border-neutral-200 flex items-center gap-2 text-xs text-neutral-500">
+        <div className="px-4 sm:px-6 py-2.5 bg-neutral-50/50 border-b border-neutral-200 flex items-center gap-2 text-xs text-neutral-500 shrink-0">
           <Lock className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
           <span>
             <strong>Contact Privacy:</strong> Direct phone and email are never published on open briefs.

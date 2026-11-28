@@ -180,14 +180,14 @@ export const RoleSelectScreen: FC<RoleSelectScreenProps> = ({
   if (isModal) {
     return (
       <div
-        className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150"
+        className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 animate-in fade-in duration-150"
         onClick={onCancel}
       >
         <div
           role="dialog"
           aria-modal="true"
           onClick={(e) => e.stopPropagation()}
-          className="bg-white rounded-2xl border border-neutral-200 max-w-3xl w-full shadow-2xl overflow-hidden my-8 animate-in zoom-in-95 duration-150"
+          className="bg-white rounded-2xl border border-neutral-200 max-w-3xl w-full max-h-[92dvh] overflow-y-auto overscroll-contain shadow-2xl animate-in zoom-in-95 duration-150"
         >
           {content}
         </div>

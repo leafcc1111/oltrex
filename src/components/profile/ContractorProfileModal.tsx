@@ -152,7 +152,7 @@ const ContractorProfileForm: FC<InnerFormProps> = ({ profile, defaultName, defau
   }
 
   return (
-    <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto max-h-[75vh]">
+    <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto overscroll-contain flex-1">
       {/* Business Name */}
       <div>
         <label className="block text-xs font-semibold text-neutral-900 mb-1.5">
@@ -334,12 +334,12 @@ const ContractorProfileForm: FC<InnerFormProps> = ({ profile, defaultName, defau
               }
             }}
             placeholder="Add custom region or taluka..."
-            className="flex-1 px-3 py-1.5 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900"
+            className="min-w-0 flex-1 px-3 py-2 sm:py-1.5 text-xs rounded-xl border border-neutral-200 bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900"
           />
           <button
             type="button"
             onClick={handleAddCustomLocation}
-            className="px-3 py-1.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 rounded-xl text-xs font-medium cursor-pointer transition-colors"
+            className="px-3.5 sm:px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 rounded-xl text-xs font-medium cursor-pointer transition-colors shrink-0"
           >
             Add
           </button>
@@ -396,17 +396,17 @@ const ContractorProfileForm: FC<InnerFormProps> = ({ profile, defaultName, defau
       </div>
 
       {/* Actions */}
-      <div className="pt-4 flex items-center justify-end gap-2 border-t border-neutral-200">
+      <div className="pt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 border-t border-neutral-200">
         <button
           type="button"
           onClick={onCancel}
-          className="px-3.5 py-2 text-xs font-medium text-neutral-600 hover:text-neutral-900 rounded-lg transition-colors cursor-pointer"
+          className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-medium text-neutral-600 hover:text-neutral-900 rounded-lg transition-colors cursor-pointer"
         >
           Cancel
         </button>
         <button
           type="submit"
-          className="px-4 py-2 text-xs font-semibold text-white bg-neutral-900 hover:bg-black rounded-xl transition-colors cursor-pointer flex items-center gap-1.5"
+          className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-neutral-900 hover:bg-black rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
         >
           <CheckCircle2 className="w-3.5 h-3.5" />
           <span>Save Contractor Profile</span>
@@ -430,17 +430,17 @@ export const ContractorProfileModal: FC<ContractorProfileModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 animate-in fade-in duration-150"
       onClick={onCancel}
     >
       <div
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-2xl border border-neutral-200 max-w-2xl w-full shadow-2xl overflow-hidden my-8 animate-in zoom-in-95 duration-150 max-h-[92vh] flex flex-col"
+        className="bg-white rounded-2xl border border-neutral-200 max-w-2xl w-full shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150 max-h-[92dvh] flex flex-col"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200 bg-neutral-50 shrink-0">
+        <div className="flex items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4 border-b border-neutral-200 bg-neutral-50 shrink-0">
           <div>
             <div className="flex items-center gap-1.5">
               <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-neutral-900 text-white">
@@ -455,7 +455,7 @@ export const ContractorProfileModal: FC<ContractorProfileModalProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="p-1 text-neutral-400 hover:text-neutral-900 rounded-lg transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center w-9 h-9 sm:w-auto sm:h-auto sm:p-1 text-neutral-400 hover:text-neutral-900 rounded-lg transition-colors cursor-pointer shrink-0"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -463,7 +463,7 @@ export const ContractorProfileModal: FC<ContractorProfileModalProps> = ({
         </div>
 
         {/* Privacy Callout */}
-        <div className="px-6 py-2.5 bg-neutral-50/50 border-b border-neutral-200 shrink-0 flex items-center justify-between text-xs text-neutral-500">
+        <div className="px-4 sm:px-6 py-2.5 bg-neutral-50/50 border-b border-neutral-200 shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2 text-xs text-neutral-500">
           <div className="flex items-center gap-1.5">
             <Eye className="w-3.5 h-3.5 text-neutral-700 shrink-0" />
             <span>Public: Business name, specializations & locations.</span>
